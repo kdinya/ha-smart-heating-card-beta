@@ -194,7 +194,8 @@ await click('[data-menu-section="hysteresis"]');
 await click('[data-hyst-step="on"][data-step="0.1"]'); expectCall('hyst on +', 'smart_heating', 'set_hysteresis', { hysteresis_on: 0.4, hysteresis_off: 0.2 }); ok();
 await update({ hysteresis_on: 0.6, hysteresis_off: 0.4 });
 await click('[data-hyst-step="off"][data-step="-0.1"]'); expectCall('hyst off - after update', 'smart_heating', 'set_hysteresis', { hysteresis_on: 0.6, hysteresis_off: 0.3 }); ok();
-await change('[data-hyst-slider="on"]', 1.2); expectCall('hyst slider', 'smart_heating', 'set_hysteresis', { hysteresis_on: 1.2, hysteresis_off: 0.4 }); ok();
+// the off value tapped a moment ago (0.3) is still pending, so the slider must not send the old 0.4 back
+await change('[data-hyst-slider="on"]', 1.2); expectCall('hyst slider keeps pending off', 'smart_heating', 'set_hysteresis', { hysteresis_on: 1.2, hysteresis_off: 0.3 }); ok();
 await click('[data-relay-timeout-btn][data-step="1"]'); expectCall('relay timeout +', 'smart_heating', 'set_relay_timeout', { timeout: 16 }); ok();
 await update({ relay_timeout: 30 });
 await click('[data-relay-timeout-btn][data-step="-1"]'); expectCall('relay timeout - after update', 'smart_heating', 'set_relay_timeout', { timeout: 29 }); ok();

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.3 — 2026-12-15
+
+Install through HACS by updating to 0.9.3. No storage migration.
+
+- Fixed (visual editor): after 0.9.2 every slider except the two opacity sliders showed `1 − value` instead of the saved value, so sliders jumped back (for example a 20 px radius showed 0) and −/+ only ever produced 1 or 0. Only "Opacity of all blocks" and "Panel opacity" are shown inverted now (0 % solid, 100 % see-through); all other sliders show their real value.
+- Visual editor: −/+ and ↺ save at once, so quick taps add up; a slider move is no longer undone when Home Assistant hands the same config back (the editor is not rebuilt for its own changes); releasing a slider always saves the final value. Opacity readouts no longer show values like 30.000000000000004.
+- Card settings (Quick settings: hysteresis on/off, target step, relay timeout, min/max target) and the schedule window (target and Eco −/+): the value changes on screen at once and quick taps add up before Home Assistant confirms; an unrelated update no longer rolls it back. One shared binding replaces the six copied handlers.
+- Fixed: touching a settings slider and scrolling on a phone (pointer cancelled) could stop the card from updating until reload.
+- Dark and light themes: the left and right blocks use the same glass gradient as the bottom panel (light top edge fading to a darker bottom) instead of a flat dark fill. "Opacity of all blocks" keeps working.
+- New test `tests/controls_regression.mjs` checks every editor slider and the −/+ / slider pairs in the card; it runs in CI.
+
 ## 0.9.0 — 2026-12-15
 
 Install through HACS by updating to 0.9.0. No storage migration: all new options have defaults that keep the 0.8.0 look.

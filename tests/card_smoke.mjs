@@ -342,6 +342,8 @@ for (const key of ['brand_x', 'brand_y', 'header_inner_y', 'signal_x']) if (keys
   if (setTemp !== 23) throw new Error('target +1 should call set_temperature with 23, got ' + setTemp);
 
   // eco can never end up within 0.5 of target
+  // new scenario: forget the +1 tap above that Home Assistant never confirmed
+  progCard._pendingTarget = null; progCard._pendVals = null;
   progCard.hass = progHass({ eco_temperature: 21.8 }, (domain, svc, data) => { if (svc === 'set_eco_temperature') setEco = data.temperature; });
   progCard._scheduleOpen = true;
   progCard.render();

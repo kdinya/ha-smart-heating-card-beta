@@ -21,6 +21,8 @@ jobs:
       - run: cmp --silent smart-heating-card-beta.js www/smart-heating-card-beta.js
       - run: npm install --no-save --silent jsdom
       - run: node tests/card_smoke.mjs smart-heating-card-beta.js
+      - run: node tests/card_interactions.mjs smart-heating-card-beta.js
+      - run: node tests/controls_regression.mjs smart-heating-card-beta.js
 
   hacs:
     name: HACS

@@ -1,5 +1,5 @@
 /* Smart Heating Card Beta 0.7.0 — reference-aligned graphite glass controller */
-const SH_VERSION = '0.9.2';
+const SH_VERSION = '0.9.3';
 const SH_CANVAS_W = 1280;
 /* 0.8.0: narrow screens are drawn on a fixed 400 × 852 px phone canvas and scaled to the card width. */
 /* 0.9.0: realistic GPU-only dial flame, block/panel opacity, phone dial spacing, taps pass through side blocks to the −/+ buttons. */
@@ -725,7 +725,7 @@ class SmartHeatingCard extends HTMLElement {
     if(!this.shadowRoot||!this._hass||!this.config?.entity)return;
     const isDocHidden=typeof document!=='undefined'&&document.hidden;
     if((isDocHidden||this._isLowVisibility)&&this._hasRenderedOnce){this._pendingRender=true;return;}
-    if(this._activeSliderDragging)return;
+    if(this._activeSliderDragging){this._renderSkipped=true;return;}
     const _prevTabs=this.shadowRoot.querySelector('.tabs');
     const _prevModal=this.shadowRoot.querySelector('.modal');
     if(_prevTabs)this._savedTabsScroll=_prevTabs.scrollTop;
@@ -754,9 +754,9 @@ class SmartHeatingCard extends HTMLElement {
       return (custom!==undefined&&custom!==null&&String(custom).trim()!=='')?String(custom).trim():defaultText;
     };
     const isLabelOn=(key)=>labelsVisible[key]!==false;
-    const currentHOn=c?.attributes?.hysteresis_on??c?.attributes?.hysteresis??0.5;
-    const currentHOff=c?.attributes?.hysteresis_off??0.5;
-    const currentTempStep=a.temp_step!==undefined?Number(a.temp_step):(this._tempStep()??0.5);
+    const currentHOn=this._menuCur('hyst_on');
+    const currentHOff=this._menuCur('hyst_off');
+    const currentTempStep=this._menuCur('temp_step');
     const shNum=(v)=>{const num=Number(v);return Number.isFinite(num)?String(Math.round(num*10)/10):v};
     const weatherValues=this._weatherValues();
     const sensorOutdoor=this.attr('outdoor_temperature',a.outdoor_temperature??'—');
@@ -782,10 +782,10 @@ class SmartHeatingCard extends HTMLElement {
     const ecoRemainingMin = ecoTimerActive ? Math.ceil((ecoUntil - nowEpoch) / 60000) : 0;
     const curHour = new Date().getHours();
     const currentSlotIsEco = ecoTimerActive || (activeProg ? (activeProg.hours[curHour] === 0) : false);
-    const ecoTemp = a.eco_temperature !== undefined ? Number(a.eco_temperature) : this._getEcoTemp();
-    const relayTimeoutVal = a.relay_timeout !== undefined ? Number(a.relay_timeout) : this._getRelayTimeout();
-    const currentMinTarget = a.min_target_temperature !== undefined ? Number(a.min_target_temperature) : this._getMinTarget(),
-      currentMaxTarget = a.max_target_temperature !== undefined ? Number(a.max_target_temperature) : this._getMaxTarget();
+    const ecoTemp = this._menuCur('eco');
+    const relayTimeoutVal = this._menuCur('relay_timeout');
+    const currentMinTarget = this._menuCur('min_target'),
+      currentMaxTarget = this._menuCur('max_target');
     const relayMismatch = Boolean(a.relay_mismatch);
     const localAlert=(n)=>this._localAlert(n,a);
     const alert1 = localAlert(1);
@@ -998,10 +998,10 @@ ha-card.sh-theme-light{--orange:#f28a16;--ink:#17212b;--steel:#c8d0d8;--white:#1
 @media(max-width:480px){.sh-theme-light .screen{min-height:760px}.sh-theme-light .screen-grid>.group-weather{grid-template-columns:1fr}.sh-theme-light .screen-grid>.group-weather .metric{min-height:48px;flex-direction:row;justify-content:flex-start;text-align:left;padding:6px 10px}.sh-theme-light .screen-grid>.group-weather .metric-icon{margin-right:4px}.sh-theme-light .screen-grid>.side:last-child{grid-template-columns:1fr}.sh-theme-light .screen-grid>.side:last-child .group-humidity,.sh-theme-light .screen-grid>.side:last-child .scheme-title,.sh-theme-light .screen-grid>.side:last-child .scheme{grid-column:1}.sh-theme-light .scheme{grid-template-columns:repeat(2,minmax(0,1fr))!important}.sh-theme-light .control-panel{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}.sh-theme-light .control small{display:none}}
 @media(prefers-reduced-motion:reduce){.sh-theme-light *,.sh-theme-light *::before,.sh-theme-light *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
 .sh-status .sh-theme-toggle{display:inline-flex;align-items:center;justify-content:center;width:clamp(24px,4cqw,48px);height:clamp(24px,4cqw,48px);padding:0;border:1px solid currentColor;border-radius:50%;background:rgba(255,255,255,.12);color:inherit;box-shadow:0 2px 8px #0005,inset 0 1px 1px #fff4;cursor:pointer;touch-action:manipulation;transition:transform .18s ease,background .18s ease,box-shadow .18s ease}.sh-status .sh-theme-toggle:hover,.sh-status .sh-theme-toggle:focus-visible{background:rgba(255,255,255,.24);box-shadow:0 0 0 2px #ff941866,0 3px 10px #0006;outline:none;transform:scale(1.06)}.sh-status .sh-theme-toggle svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.sh-theme-light .sh-status .sh-theme-toggle{color:#536578;background:rgba(255,255,255,.68);border-color:#b6c5d4}.sh-theme-dark .sh-status .sh-theme-toggle{color:#ffbe63;background:rgba(20,30,38,.72);border-color:#65727d}@media(max-width:480px){.sh-status{gap:5px!important}.sh-status .sh-theme-toggle{width:34px;height:34px}}
-/* 0.9.2 opacity controls: 0% opaque, 100% transparent; outlines stay visible. */
+/* 0.9.3 blocks use the bottom panel's glass gradient; opacity controls: 0% opaque, 100% transparent; outlines stay visible. */
 ha-card .lb-glass{opacity:1!important}
-ha-card.sh-theme-dark .lb-glass{background:linear-gradient(180deg,color-mix(in srgb,#101a23 calc(var(--blk-o,1)*100%),transparent) 0%,color-mix(in srgb,#0d161e calc(var(--blk-o,1)*100%),transparent) 50%,color-mix(in srgb,#0a121a calc(var(--blk-o,1)*100%),transparent) 100%)!important}
-ha-card.sh-theme-light .lb-glass{background:linear-gradient(160deg,color-mix(in srgb,#fff calc(var(--blk-o,1)*100%),transparent) 0%,color-mix(in srgb,#fff calc(var(--blk-o,1)*100%),transparent) 50%,color-mix(in srgb,#eef2f5 calc(var(--blk-o,1)*100%),transparent) 100%)!important}
+ha-card.sh-theme-dark .lb-glass{background:linear-gradient(180deg,color-mix(in srgb,#fff calc(var(--blk-o,1) * 11%),transparent) 0%,color-mix(in srgb,#fff calc(var(--blk-o,1) * 5%),transparent) 45%,color-mix(in srgb,#0a121a calc(var(--blk-o,1) * 35%),transparent) 100%)!important}
+ha-card.sh-theme-light .lb-glass{background:linear-gradient(180deg,color-mix(in srgb,#fff calc(var(--blk-o,1) * 80%),transparent) 0%,color-mix(in srgb,#fff calc(var(--blk-o,1) * 55%),transparent) 55%,color-mix(in srgb,#e9eef2 calc(var(--blk-o,1) * 65%),transparent) 100%)!important}
 ha-card .lb-edge{opacity:1!important}
 ha-card .lb:not(.lb-shaped){border:1px solid var(--lb-line,#ffffff33);border-radius:calc(var(--lb-r,1.8) * 1cqw);box-sizing:border-box}
 ha-card .lb:not(.lb-shaped) .lb-glass{border:0!important}
@@ -1555,7 +1555,7 @@ ha-card .center.group-climate .dial .adjust button{z-index:6;touch-action:manipu
       <div style="color:var(--orange);font-size:11px;font-weight:700;margin-bottom:4px">🔥 ${tr('target_mode')}</div>
       <div style="display:flex;align-items:center;gap:6px">
         <button class="sh-step-btn" data-target-temp-step="-${currentTempStep}" style="width:24px;height:24px;font-size:14px;padding:0;line-height:1">−</button>
-        <span style="font-size:18px;font-weight:700;color:#fff;min-width:55px;text-align:center" data-target-temp-val>${Number(target).toFixed(1)} °C</span>
+        <span style="font-size:18px;font-weight:700;color:#fff;min-width:55px;text-align:center" data-target-temp-val>${Number(shownTarget).toFixed(1)} °C</span>
         <button class="sh-step-btn" data-target-temp-step="${currentTempStep}" style="width:24px;height:24px;font-size:14px;padding:0;line-height:1">+</button>
       </div>
     </div>
@@ -1785,98 +1785,39 @@ ${(()=>{const ts=this._themeSched();return `<div class="menu-section ${tab==='th
       window.dispatchEvent(new CustomEvent('sh-language-changed',{detail:{language:chosen}}));
       this.render();
     }));
-    const applyHyst=(onVal,offVal)=>{
-      const newOn=Math.min(5,Math.max(0,Number(Number(onVal).toFixed(1))));
-      const newOff=Math.min(5,Math.max(0,Number(Number(offVal).toFixed(1))));
-      this._hass.callService('smart_heating','set_hysteresis',{entity_id:this.config.entity,hysteresis_on:newOn,hysteresis_off:newOff});
-    };
-    root.querySelectorAll('[data-hyst-slider="on"]').forEach(sl=>{
-      sl.addEventListener('pointerdown',()=>{this._activeSliderDragging=true;});
-      sl.addEventListener('input',e=>{const d=root.querySelector('[data-hyst-val="on"]');if(d)d.textContent=Number(e.target.value).toFixed(1)+' °C';});
-      sl.addEventListener('change',e=>{this._activeSliderDragging=false;applyHyst(e.target.value,currentHOff);});
-      sl.addEventListener('pointerup',()=>{this._activeSliderDragging=false;});
-    });
-    root.querySelectorAll('[data-hyst-slider="off"]').forEach(sl=>{
-      sl.addEventListener('pointerdown',()=>{this._activeSliderDragging=true;});
-      sl.addEventListener('input',e=>{const d=root.querySelector('[data-hyst-val="off"]');if(d)d.textContent=Number(e.target.value).toFixed(1)+' °C';});
-      sl.addEventListener('change',e=>{this._activeSliderDragging=false;applyHyst(currentHOn,e.target.value);});
-      sl.addEventListener('pointerup',()=>{this._activeSliderDragging=false;});
-    });
-    root.querySelectorAll('[data-hyst-step]').forEach(btn=>btn.addEventListener('click',()=>{
-      const which=btn.dataset.hystStep;
-      const step=Number(btn.dataset.step)||0.1;
-      if(which==='on')applyHyst(Number(currentHOn)+step,currentHOff);
-      else applyHyst(currentHOn,Number(currentHOff)+step);
-    }));
-    const applyRelayTimeout=(val)=>{
-      const next=Math.min(60,Math.max(5,Math.round(Number(val))));
-      this._hass.callService('smart_heating','set_relay_timeout',{entity_id:this.config.entity,timeout:next});
-    };
-    root.querySelectorAll('[data-relay-timeout-slider]').forEach(sl=>{
-      sl.addEventListener('pointerdown',()=>{this._activeSliderDragging=true;});
-      sl.addEventListener('input',e=>{const d=root.querySelector('[data-relay-timeout-val]');if(d)d.textContent=Math.round(Number(e.target.value))+' '+this._t('unit_s');});
-      sl.addEventListener('change',e=>{this._activeSliderDragging=false;applyRelayTimeout(e.target.value);});
-      sl.addEventListener('pointerup',()=>{this._activeSliderDragging=false;});
-    });
-    root.querySelectorAll('[data-relay-timeout-btn]').forEach(btn=>btn.addEventListener('click',()=>{
-      const step=Number(btn.dataset.step)||1;
-      applyRelayTimeout(Number(relayTimeoutVal)+step);
-    }));
-    const applyMinTarget=(val)=>{
-      const next=Math.min(35,Math.max(5,Number(Number(val).toFixed(1))));
-      SH_WRITE_STORE(SH_MIN_TARGET_KEY, String(next));
-      this._hass.callService('smart_heating','set_min_target_temperature',{entity_id:this.config.entity,temperature:next});
-    };
-    root.querySelectorAll('[data-min-target-slider]').forEach(sl=>{
-      sl.addEventListener('pointerdown',()=>{this._activeSliderDragging=true;});
-      sl.addEventListener('input',e=>{const d=root.querySelector('[data-min-target-val]');if(d)d.textContent=Number(e.target.value).toFixed(1)+' °C';});
-      sl.addEventListener('change',e=>{this._activeSliderDragging=false;applyMinTarget(e.target.value);});
-      sl.addEventListener('pointerup',()=>{this._activeSliderDragging=false;});
-    });
-    root.querySelectorAll('[data-min-target-btn]').forEach(btn=>btn.addEventListener('click',()=>{
-      const step=Number(btn.dataset.step)||0.5;
-      applyMinTarget(Number(currentMinTarget)+step);
-    }));
-    const applyMaxTarget=(val)=>{
-      const next=Math.min(35,Math.max(5,Number(Number(val).toFixed(1))));
-      SH_WRITE_STORE(SH_MAX_TARGET_KEY, String(next));
-      this._hass.callService('smart_heating','set_max_target_temperature',{entity_id:this.config.entity,temperature:next});
-    };
-    root.querySelectorAll('[data-max-target-slider]').forEach(sl=>{
-      sl.addEventListener('pointerdown',()=>{this._activeSliderDragging=true;});
-      sl.addEventListener('input',e=>{const d=root.querySelector('[data-max-target-val]');if(d)d.textContent=Number(e.target.value).toFixed(1)+' °C';});
-      sl.addEventListener('change',e=>{this._activeSliderDragging=false;applyMaxTarget(e.target.value);});
-      sl.addEventListener('pointerup',()=>{this._activeSliderDragging=false;});
-    });
-    root.querySelectorAll('[data-max-target-btn]').forEach(btn=>btn.addEventListener('click',()=>{
-      const step=Number(btn.dataset.step)||0.5;
-      applyMaxTarget(Number(currentMaxTarget)+step);
-    }));
-    const applyTempStep=(val)=>{
-      const next=Math.min(2,Math.max(.1,Number(Number(val).toFixed(1))));
-      SH_WRITE_STORE(SH_TEMP_STEP_KEY,String(next));
-      this._hass.callService('smart_heating','set_temp_step',{entity_id:this.config.entity,step:next});
-    };
-    root.querySelectorAll('[data-temp-step-slider]').forEach(sl=>{
-      sl.addEventListener('pointerdown',()=>{this._activeSliderDragging=true;});
-      sl.addEventListener('input',e=>{
-        const val=Number(e.target.value);
-        const d=root.querySelector('[data-temp-step-val]');
-        if(d)d.textContent=val.toFixed(1)+' °C';
-        const next=Math.min(2,Math.max(.1,Number(val.toFixed(1))));
-        root.querySelectorAll('.adjust button[data-delta]').forEach(btn=>{
-          const sign=Number(btn.dataset.delta)<0?-1:1;
-          btn.dataset.delta=String(sign*next);
-        });
-        SH_WRITE_STORE(SH_TEMP_STEP_KEY,String(next));
+    /* 0.9.3: one binding for every settings slider and −/+ pair. Values are read at the moment of the
+       tap (never from this render's closure), shown at once and kept as pending until HA confirms. */
+    const svc=(service,data)=>this._hass.callService('smart_heating',service,{entity_id:this.config.entity,...data});
+    const menuCtls=[
+      {key:'hyst_on',slider:'[data-hyst-slider="on"]',btn:'[data-hyst-step="on"]',out:'[data-hyst-val="on"]',min:0,max:5,step:.1,fmt:v=>v.toFixed(1)+' °C',
+        apply:v=>svc('set_hysteresis',{hysteresis_on:v,hysteresis_off:this._menuCur('hyst_off')})},
+      {key:'hyst_off',slider:'[data-hyst-slider="off"]',btn:'[data-hyst-step="off"]',out:'[data-hyst-val="off"]',min:0,max:5,step:.1,fmt:v=>v.toFixed(1)+' °C',
+        apply:v=>svc('set_hysteresis',{hysteresis_on:this._menuCur('hyst_on'),hysteresis_off:v})},
+      {key:'temp_step',live:true,slider:'[data-temp-step-slider]',btn:'[data-temp-step-btn]',out:'[data-temp-step-val]',min:.1,max:2,step:.1,fmt:v=>v.toFixed(1)+' °C',
+        local:v=>{SH_WRITE_STORE(SH_TEMP_STEP_KEY,String(v));root.querySelectorAll('.adjust button[data-delta]').forEach(b=>{b.dataset.delta=String((Number(b.dataset.delta)<0?-1:1)*v);});root.querySelectorAll('[data-target-temp-step]').forEach(b=>{b.dataset.targetTempStep=String((Number(b.dataset.targetTempStep)<0?-1:1)*v);});},
+        apply:v=>svc('set_temp_step',{step:v})},
+      {key:'relay_timeout',slider:'[data-relay-timeout-slider]',btn:'[data-relay-timeout-btn]',out:'[data-relay-timeout-val]',min:5,max:60,step:1,fmt:v=>Math.round(v)+' '+this._t('unit_s'),
+        apply:v=>svc('set_relay_timeout',{timeout:v})},
+      {key:'min_target',slider:'[data-min-target-slider]',btn:'[data-min-target-btn]',out:'[data-min-target-val]',min:5,max:35,step:.5,fmt:v=>v.toFixed(1)+' °C',
+        local:v=>SH_WRITE_STORE(SH_MIN_TARGET_KEY,String(v)),apply:v=>svc('set_min_target_temperature',{temperature:v})},
+      {key:'max_target',slider:'[data-max-target-slider]',btn:'[data-max-target-btn]',out:'[data-max-target-val]',min:5,max:35,step:.5,fmt:v=>v.toFixed(1)+' °C',
+        local:v=>SH_WRITE_STORE(SH_MAX_TARGET_KEY,String(v)),apply:v=>svc('set_max_target_temperature',{temperature:v})},
+    ];
+    const releaseDrag=()=>{if(!this._activeSliderDragging)return;this._activeSliderDragging=false;if(this._renderSkipped){this._renderSkipped=false;this.render();}};
+    for(const ctl of menuCtls){
+      const snap=v=>{const n=Number(v);const x=Number.isFinite(n)?n:ctl.min;return Number(Math.min(ctl.max,Math.max(ctl.min,Math.round(x/ctl.step)*ctl.step)).toFixed(2));};
+      const show=v=>{root.querySelectorAll(ctl.slider).forEach(sl=>{if(Number(sl.value)!==v)sl.value=String(v);});const o=root.querySelector(ctl.out);if(o)o.textContent=ctl.fmt(v);ctl.local?.(v);};
+      const commit=raw=>{const v=snap(raw);this._setPv(ctl.key,v,this._menuRaw(ctl.key));show(v);ctl.apply(v);};
+      root.querySelectorAll(ctl.slider).forEach(sl=>{
+        sl.addEventListener('pointerdown',()=>{this._activeSliderDragging=true;});
+        sl.addEventListener('input',()=>{const v=snap(sl.value);const o=root.querySelector(ctl.out);if(o)o.textContent=ctl.fmt(v);if(ctl.live)ctl.local?.(v);});
+        sl.addEventListener('change',()=>{commit(sl.value);releaseDrag();});
+        ['pointerup','pointercancel','lostpointercapture'].forEach(t=>sl.addEventListener(t,releaseDrag));
       });
-      sl.addEventListener('change',e=>{this._activeSliderDragging=false;applyTempStep(e.target.value);});
-      sl.addEventListener('pointerup',()=>{this._activeSliderDragging=false;});
-    });
-    root.querySelectorAll('[data-temp-step-btn]').forEach(btn=>btn.addEventListener('click',()=>{
-      const step=Number(btn.dataset.step)||0.1;
-      applyTempStep(Number(currentTempStep)+step);
-    }));
+      root.querySelectorAll(ctl.btn).forEach(btn=>btn.addEventListener('click',()=>{
+        const cur=this._menuCur(ctl.key);const next=snap((Number.isFinite(cur)?cur:ctl.min)+(Number(btn.dataset.step)||0));
+        if(next===snap(cur))return;commit(next);}));
+    }
     root.querySelectorAll('[data-label-input]').forEach(inp=>{
       inp.addEventListener('input',e=>{
         const key=inp.dataset.labelInput;
@@ -1946,6 +1887,19 @@ ${(()=>{const ts=this._themeSched();return `<div class="menu-section ${tab==='th
   /* Shows the new target on the dial at once, before Home Assistant reports it back. */
   /* A tap burst on −/+ keeps its own value until Home Assistant reports the last one; any other reported value wins. */
   _pendingBase(reported){const p=this._pendingTarget;if(!p)return null;const keep=Date.now()-p.at<4000&&reported!==p.value&&(reported===p.base||p.sent.includes(reported));if(!keep){this._pendingTarget=null;return null;}return p.value;}
+  /* 0.9.3: settings −/+ and sliders keep their own value until Home Assistant reports it back,
+     so quick taps add up instead of all starting from the last reported value. */
+  _pv(key,reported){const p=this._pendVals?.[key];if(!p)return reported;const r=Number(reported);const keep=Date.now()-p.at<5000&&r!==p.value&&(r===p.base||p.sent.includes(r));if(!keep){delete this._pendVals[key];return reported;}return p.value;}
+  _setPv(key,value,reported){const all=this._pendVals||(this._pendVals={});const p=all[key];all[key]={value,base:p?p.base:Number(reported),sent:[...(p?p.sent:[]),value],at:Date.now()};}
+  _menuRaw(key){const a=this.state(this.config?.entity)?.attributes||{};switch(key){
+    case 'hyst_on':return Number(a.hysteresis_on??a.hysteresis??0.5);
+    case 'hyst_off':return Number(a.hysteresis_off??0.5);
+    case 'temp_step':return a.temp_step!==undefined?Number(a.temp_step):(this._tempStep()??0.5);
+    case 'relay_timeout':return a.relay_timeout!==undefined?Number(a.relay_timeout):Number(this._getRelayTimeout());
+    case 'min_target':return a.min_target_temperature!==undefined?Number(a.min_target_temperature):Number(this._getMinTarget());
+    case 'max_target':return a.max_target_temperature!==undefined?Number(a.max_target_temperature):Number(this._getMaxTarget());
+    case 'eco':return a.eco_temperature!==undefined?Number(a.eco_temperature):Number(this._getEcoTemp());}return NaN;}
+  _menuCur(key){return Number(this._pv(key,this._menuRaw(key)));}
   _showTarget(value){const root=this.shadowRoot;if(!root)return;const [i,d]=Number(value).toFixed(1).split('.');root.querySelectorAll('.target-int').forEach(el=>{el.textContent=i;});root.querySelectorAll('.target-dec').forEach(el=>{el.textContent=d?'.'+d:'';});}
   _onScreenChange(e){const t=e.target;if(!t||typeof t.closest!=='function')return;const tm=t.closest('[data-theme-time]');if(tm&&/^\d{2}:\d{2}$/.test(tm.value)){const next=this._saveThemeSched({[tm.dataset.themeTime==='light'?'light':'dark']:tm.value});if(next.enabled)this._applyThemeSchedule(true);this.render();}}
   _onScreenClick(e){
@@ -2014,21 +1968,23 @@ ${(()=>{const ts=this._themeSched();return `<div class="menu-section ${tab==='th
         SH_WRITE_STORE(SH_ECO_TIMER_KEY,String(dur>0?Date.now()+dur*60000:0));
         call('smart_heating','set_eco_timer',{entity_id:entity,duration:dur});this.render();}],
       ['[data-target-temp-step]',btn=>{
-        const step=Number(btn.dataset.targetTempStep);const curTarget=Number(a.temperature);
+        const step=Number(btn.dataset.targetTempStep);const reported=Number(a.temperature);const curTarget=this._pendingBase(reported)??reported;
         if(!Number.isFinite(curTarget))return;
         const min=Number.isFinite(Number(a.min_temp))?Number(a.min_temp):this._getMinTarget();
         const max=Number.isFinite(Number(a.max_temp))?Number(a.max_temp):this._getMaxTarget();
         const nextTarget=Math.min(max,Math.max(min,Number((curTarget+step).toFixed(2))));
         if(nextTarget===curTarget)return;
+        const pt=this._pendingTarget;this._pendingTarget={value:nextTarget,base:pt?pt.base:reported,sent:[...(pt?pt.sent:[]),nextTarget],at:Date.now()};this._showTarget(nextTarget);
         this._hass.callService('climate','set_temperature',{entity_id:entity,temperature:nextTarget});
         // eco must stay at least 0.5 below target; pull it down if the new target no longer leaves room for it.
-        const curEco=Number(a.eco_temperature??this._getEcoTemp());
-        if(Number.isFinite(curEco)&&curEco>nextTarget-0.5)call('smart_heating','set_eco_temperature',{entity_id:entity,temperature:Number((nextTarget-0.5).toFixed(1))});
+        const curEco=this._menuCur('eco');
+        if(Number.isFinite(curEco)&&curEco>nextTarget-0.5){const eco=Number((nextTarget-0.5).toFixed(1));this._setPv('eco',eco,this._menuRaw('eco'));call('smart_heating','set_eco_temperature',{entity_id:entity,temperature:eco});}
         this.render();}],
       ['[data-eco-temp-step]',btn=>{
-        const step=Number(btn.dataset.ecoTempStep);const curEco=Number(a.eco_temperature??18);const curTarget=Number(a.temperature);
+        const step=Number(btn.dataset.ecoTempStep);const curEco=this._menuCur('eco');const rt=Number(a.temperature);const curTarget=this._pendingBase(rt)??rt;
         const ecoCeiling=Number.isFinite(curTarget)?curTarget-0.5:30;
-        const nextEco=Math.max(10,Math.min(30,Math.min(ecoCeiling,Number((curEco+step).toFixed(1)))));
+        const nextEco=Math.max(10,Math.min(30,Math.min(ecoCeiling,Number(((Number.isFinite(curEco)?curEco:18)+step).toFixed(1)))));
+        if(nextEco===curEco)return;this._setPv('eco',nextEco,this._menuRaw('eco'));
         call('smart_heating','set_eco_temperature',{entity_id:entity,temperature:nextEco});this.render();}],
       ['[data-stats-btn]',()=>{this._statsOpen=!this._statsOpen;if(this._statsOpen){this._scheduleOpen=false;this._outageOpen=false;this._menuOpen=false;this._fetchHistoryForStats(this._getStatsDateStr());}this.render();}],
       ['.stats-close',()=>{this._statsOpen=false;this.render();}],
@@ -2333,13 +2289,13 @@ const SH_EDITOR_EN = {
   'Увімкнути, якщо нижче цільової на, °C': 'Turn on if below the target by, °C',
   'Перевірка прогріву має бути раніше, ніж вимкнення котла': 'The pre-heat check must be earlier than the boiler turn-off'};
 class SmartHeatingCardEditor extends HTMLElement {
-  setConfig(config){this.config={...config};if(this._dragging)return;if(!this._open)this._open=this._restoreOpen();this.render()}
+  setConfig(config){this.config={...config};if(this._dragging)return;if(this._quietJson&&this.shadowRoot?.firstChild&&JSON.stringify(this.config)===this._quietJson)return;this._quietJson=null;if(!this._open)this._open=this._restoreOpen();this.render()}
   set hass(hass){const prev=this._hass;this._hass=hass;if(this._dragging)return;const ent=this.config?.entity;if(!prev||!ent||prev.states?.[ent]!==hass?.states?.[ent])this.render()}
   _restoreOpen(){const fallback={general:true,background:false,layout:false,left:false,center:false,right:false,panel:false,appearance:false};try{return {...fallback,...JSON.parse(SH_READ_STORE(SH_OPEN_KEY)||'{}')}}catch(error){return fallback}}
-  _emit(){this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:{...this.config}},bubbles:true,composed:true}))}
-  _set(k,v){if(this._emitTimer){clearTimeout(this._emitTimer);this._emitTimer=null;}const value=typeof v==='number'?(Number.isFinite(v)?v:(this.config[k]??0)):v;this.config={...this.config,[k]:value};if(k==='theme'&&(value==='light'||value==='dark'))SH_WRITE_STORE(SH_THEME_KEY,value);this._emit()}
+  _emit(quiet){this._quietJson=quiet?JSON.stringify(this.config):null;this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:{...this.config}},bubbles:true,composed:true}))}
+  _set(k,v,quiet=false){if(this._emitTimer){clearTimeout(this._emitTimer);this._emitTimer=null;}const value=typeof v==='number'?(Number.isFinite(v)?v:(this.config[k]??0)):v;this.config={...this.config,[k]:value};if(k==='theme'&&(value==='light'||value==='dark'))SH_WRITE_STORE(SH_THEME_KEY,value);this._emit(quiet)}
   /* D6: while a slider is dragged the preview is refreshed at most every 120 ms; release commits at once. */
-  _setLazy(k,v){this.config={...this.config,[k]:v};if(!this._emitTimer)this._emitTimer=setTimeout(()=>{this._emitTimer=null;this._emit();},120);}
+  _setLazy(k,v){this.config={...this.config,[k]:v};if(!this._emitTimer)this._emitTimer=setTimeout(()=>{this._emitTimer=null;this._emit(true);},120);}
   _toggleSection(k){this._open[k]=!this._open[k];SH_WRITE_STORE(SH_OPEN_KEY,JSON.stringify(this._open));this.render()}
   connectedCallback(){if(this._onLangChange)return;this._onLangChange=()=>this.render();window.addEventListener('sh-language-changed',this._onLangChange);}
   disconnectedCallback(){if(!this._onLangChange)return;window.removeEventListener('sh-language-changed',this._onLangChange);this._onLangChange=null;}
@@ -2357,10 +2313,12 @@ class SmartHeatingCardEditor extends HTMLElement {
     const defaultValue=this._default(key,fallback);
     const value=Number.isFinite(Number(this.config[key]))?Number(this.config[key]):defaultValue;
     const percentScale=key==='blocks_opacity'||key==='panel_opacity'?100:1;
-    const displayValue=(1-value)*percentScale,displayDefault=(1-defaultValue)*percentScale;
+    const invert=percentScale===100;const tidy=v=>Number(Number(v).toFixed(6));
+    /* 0.9.3: only the two opacity sliders are shown inverted (0% = solid, 100% = see-through); every other slider shows its stored value. */
+    const displayValue=tidy(invert?(1-value)*percentScale:value),displayDefault=tidy(invert?(1-defaultValue)*percentScale:defaultValue);
     const displayUnit=percentScale===100?'%':unit;
     const digits=percentScale===100?0:step<1?2:0;
-    return `<div class="control-row"><span>${this._ui(label)}</span><div class="control-line"><button data-step="${key}" data-delta="-${step}">−</button><input id="${key}" type="range" min="${min}" max="${max}" step="${step}" value="${displayValue}" data-default="${displayDefault}" data-scale="${percentScale}" data-invert="${percentScale===100?1:0}" data-unit="${displayUnit}" data-digits="${digits}"><button data-step="${key}" data-delta="${step}">+</button><strong id="${key}-value">${Number(displayValue).toFixed(digits)}${displayUnit}</strong><button class="reset-control" type="button" data-reset="${key}" title="Reset" aria-label="Reset ${this._ui(label)}">↺</button></div></div>`;
+    return `<div class="control-row"><span>${this._ui(label)}</span><div class="control-line"><button data-step="${key}" data-delta="-${step}">−</button><input id="${key}" type="range" min="${min}" max="${max}" step="${step}" value="${displayValue}" data-default="${displayDefault}" data-scale="${percentScale}" data-invert="${invert?1:0}" data-unit="${displayUnit}" data-digits="${digits}"><button data-step="${key}" data-delta="${step}">+</button><strong id="${key}-value">${Number(displayValue).toFixed(digits)}${displayUnit}</strong><button class="reset-control" type="button" data-reset="${key}" title="Reset" aria-label="Reset ${this._ui(label)}">↺</button></div></div>`;
   }
   _toggle(label,key){const on=(this.config[key]??(SH_DEFAULTS[key]===false?false:undefined))!==false;return `<div class="field switch-row"><label>${this._ui(label)}</label><button class="toggle ${on?'on':''}" data-visibility-toggle="${key}" role="switch" aria-checked="${on}"><span></span><b>${on?this._ui('Увімкнено'):this._ui('Вимкнено')}</b></button></div>`}
   /* Horizontal / vertical / size trio shared by every positionable block. */
@@ -2486,14 +2444,14 @@ class SmartHeatingCardEditor extends HTMLElement {
       if(d.outage_control_enabled&&d.preheat_enabled&&!(Number(d.preheat_lead_min)>Number(d.outage_pre_off_min))){this.render();return;}
       this._hass.callService('smart_heating','set_power_outage',{entity_id:this.config.entity,outage_entity:d.outage_entity||'',power_back_entity:d.power_back_entity||'',outage_pre_off_min:Number(d.outage_pre_off_min)||0,outage_resume_min:Number(d.outage_resume_min)||0,inverter_template:d.inverter_template||'',outage_control_enabled:Boolean(d.outage_control_enabled),preheat_enabled:Boolean(d.preheat_enabled),preheat_lead_min:Number(d.preheat_lead_min)||20,preheat_delta:Number(d.preheat_delta)||0.1}).then(()=>{this._powerSaved=true;b.textContent=this._ui('Збережено')});}));
     root.querySelectorAll('input[type=range]').forEach(el=>{
-      const commit=lazy=>{const min=Number(el.min),max=Number(el.max),step=Number(el.step)||1,raw=Number(el.value);let value=Number.isFinite(raw)?Math.max(min,Math.min(max,raw)):min;value=Number((Math.round((value-min)/step)*step+min).toFixed(6));el.value=String(value);const scale=Number(el.dataset.scale)||1,invert=Number(el.dataset.invert)===1;const storedValue=Number((invert?1-value/scale:value/scale).toFixed(6));if(lazy)this._setLazy(el.id,storedValue);else this._set(el.id,storedValue);this._update(el)};
+      const commit=lazy=>{const min=Number(el.min),max=Number(el.max),step=Number(el.step)||1,raw=Number(el.value);let value=Number.isFinite(raw)?Math.max(min,Math.min(max,raw)):min;value=Number((Math.round((value-min)/step)*step+min).toFixed(6));el.value=String(value);const scale=Number(el.dataset.scale)||1,invert=Number(el.dataset.invert)===1;const storedValue=Number((invert?1-value/scale:value/scale).toFixed(6));if(lazy)this._setLazy(el.id,storedValue);else this._set(el.id,storedValue,true);this._update(el)};
       el.addEventListener('pointerdown',event=>{this._dragging=true;el.setPointerCapture?.(event.pointerId)});
-      ['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,()=>{this._dragging=false}));
+      ['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,()=>{if(!this._dragging)return;this._dragging=false;commit(false)}));
       el.addEventListener('input',()=>commit(true));
       el.addEventListener('change',()=>commit(false));
     });
-    root.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const el=root.getElementById(b.dataset.reset);if(!el)return;el.value=el.dataset.default??el.defaultValue;el.dispatchEvent(new Event('input',{bubbles:true}))});
-    root.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const el=root.getElementById(b.dataset.step);if(!el)return;const min=Number(el.min),max=Number(el.max),delta=Number(b.dataset.delta)||0,raw=Number(el.value);const current=Number.isFinite(raw)?raw:min;el.value=String(Number(Math.max(min,Math.min(max,current+delta)).toFixed(6)));el.dispatchEvent(new Event('input',{bubbles:true}))});
+    root.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const el=root.getElementById(b.dataset.reset);if(!el)return;el.value=el.dataset.default??el.defaultValue;el.dispatchEvent(new Event('change',{bubbles:true}))});
+    root.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const el=root.getElementById(b.dataset.step);if(!el)return;const min=Number(el.min),max=Number(el.max),delta=Number(b.dataset.delta)||0,raw=Number(el.value);const current=Number.isFinite(raw)?raw:min;el.value=String(Number(Math.max(min,Math.min(max,current+delta)).toFixed(6)));el.dispatchEvent(new Event('change',{bubbles:true}))});
     root.querySelectorAll('[data-visibility-toggle]').forEach(b=>b.addEventListener('click',()=>this._set(b.dataset.visibilityToggle,!((this.config[b.dataset.visibilityToggle]??(SH_DEFAULTS[b.dataset.visibilityToggle]===false?false:undefined))!==false))));
     root.querySelectorAll('[data-shutdown-1]').forEach(b=>b.addEventListener('click',()=>{const val=b.getAttribute('data-shutdown-1');if(!val)return;this._set('shutdown_contact_1',val);root.querySelectorAll('[data-shutdown-1]').forEach(x=>x.classList.toggle('active',x.getAttribute('data-shutdown-1')===val));if(this.config.entity){this._hass.callService('smart_heating','set_contact_shutdown',{entity_id:this.config.entity,contact:1,action:val});}}));
     root.querySelectorAll('[data-shutdown-2]').forEach(b=>b.addEventListener('click',()=>{const val=b.getAttribute('data-shutdown-2');if(!val)return;this._set('shutdown_contact_2',val);root.querySelectorAll('[data-shutdown-2]').forEach(x=>x.classList.toggle('active',x.getAttribute('data-shutdown-2')===val));if(this.config.entity){this._hass.callService('smart_heating','set_contact_shutdown',{entity_id:this.config.entity,contact:2,action:val});}}));
