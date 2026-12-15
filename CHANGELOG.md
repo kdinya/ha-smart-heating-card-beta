@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 — 2026-12-15
+
+- Completed Stage B with a centralized design-token table for typography, accent colors, shells, glass surfaces, spacing, radii and the thermostat display.
+- Made the graphite/dark glass theme the default to match the supplied reference; the light theme remains available through the existing card configuration and quick toggle.
+- Tuned the default card aspect ratio to 1.64, enlarged the seven-segment thermostat, and added glass capsules for the brand and clock.
+- Kept climate entities, service calls, controls, and beta storage behavior unchanged.
+
 ## 0.2.0 — 2026-12-15
 
 - Added the light glass controller theme inspired by the supplied reference.

@@ -29,12 +29,12 @@ All redesign commits are made only in `ha-smart-heating-card-beta`. The producti
 ## Suggested implementation stages
 
 - **Stage A — beta packaging:** completed in 0.1.0. Isolated HACS plugin, card type, editor type, storage namespace, CI smoke test and documentation.
-- **Stage B — design tokens:** move colors, radii, shadows, spacing and typography into one token table at the top of the card. Add a small `theme` configuration object without changing entity behavior.
-- **Stage C — shell refactor:** separate shell, header, dial, weather rail, connection cards and bottom rail into render helpers. Preserve selectors used by the editor and smoke tests during the transition.
-- **Stage D — visual comparison:** tune the reference look at 16:9, 4:3, portrait and narrow mobile widths. Use reduced-motion snapshots and verify keyboard/touch targets.
-- **Stage E — production merge:** after beta validation, copy the card changes into `ha-smart-heating`, restore the production card type, bump the production version and release. The beta repository can then be archived.
-- **Stage F — block editor:** reorganize the visual editor around the reference layout: left weather block, center dial and temperature elements, right humidity/connection block, bottom panel and appearance. Header-only controls are hidden from the editor while remaining YAML-compatible in the runtime.
-- **Stage G — adaptive glass rails:** style the left weather and right connection rails as reference-like glass blocks, collapse hidden metrics without empty slots, and apply the same responsive stacking behavior to both light and dark themes.
+- **Stage B — design tokens:** completed in 0.3.0. Typography, accent colors, shell/glass surfaces, spacing, radii and thermostat sizing are centralized in a theme token table. Dark graphite is the default to match the supplied reference; explicit light-theme configuration remains supported.
+- **Stage C — shell refactor (next):** separate shell, header, dial, weather rail, connection cards and bottom rail into render helpers. Preserve selectors used by the editor and smoke tests during the transition.
+- **Stage D — visual comparison:** after the shell refactor, tune the reference look at 16:9, 4:3, portrait and narrow mobile widths. Use reduced-motion snapshots and verify keyboard/touch targets.
+- **Stage F — block editor:** completed in 0.2.0. The visual editor is organized around the reference layout: left weather block, center dial and temperature elements, right humidity/connection block, bottom panel and appearance. Header-only controls are hidden from the editor while remaining YAML-compatible in the runtime.
+- **Stage G — adaptive glass rails:** completed in 0.2.0. The left weather and right connection rails use reference-like glass blocks, collapse hidden metrics without empty slots, and share responsive stacking behavior in both themes.
+- **Stage E — production migration:** deferred until beta validation and a separate explicit user request. Production is read-only during beta work; any future migration must be a separate task.
 
 ## Release discipline
 

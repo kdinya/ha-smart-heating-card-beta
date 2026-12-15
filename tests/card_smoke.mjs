@@ -57,6 +57,16 @@ document.body.appendChild(bare);
 bare.setConfig({ type: 'custom:smart-heating-card-beta', entity: 'climate.smart_heating', language: 'uk' });
 bare.hass = hass;
 const bareHtml = bare.shadowRoot.innerHTML;
+if (!bare.shadowRoot.querySelector('ha-card').classList.contains('sh-theme-dark')) throw new Error('dark theme should be the reference-aligned default');
+const bareCardStyle = bare.shadowRoot.querySelector('ha-card').getAttribute('style');
+if (!bareCardStyle.includes('--card-ratio:1.64')) throw new Error('default card ratio should match the supplied reference');
+if (!bareCardStyle.includes('--sh-display-font:') || !bareCardStyle.includes('--sh-temp-size:clamp(34px,14cqw,130px)')) throw new Error('thermostat design tokens were not applied');
+if (!bare.shadowRoot.querySelector('style[data-design-tokens]')) throw new Error('centralized design-token stylesheet missing');
+const lightDefaultCheck = document.createElement('smart-heating-card-beta');
+document.body.appendChild(lightDefaultCheck);
+lightDefaultCheck.setConfig({ type: 'custom:smart-heating-card-beta', entity: 'climate.smart_heating', theme: 'light' });
+lightDefaultCheck.hass = hass;
+if (!lightDefaultCheck.shadowRoot.querySelector('ha-card').classList.contains('sh-theme-light')) throw new Error('explicit light theme config should remain available');
 for (const needle of ['17.2', '2.1']) {
   if (!bareHtml.includes(needle)) throw new Error(`weather attribute fallback missing: ${needle}`);
 }
@@ -444,11 +454,12 @@ if (editor.config.panel_gap !== 3) throw new Error('slider did not write config'
   const themeToggle = sq('[data-theme-toggle]');
   if (!themeToggle) throw new Error('quick theme toggle missing beside status icons');
   const beforeTheme = oc.shadowRoot.querySelector('ha-card').className;
+  if (!beforeTheme.includes('sh-theme-dark')) throw new Error('new cards should start in the reference-aligned dark theme');
   themeToggle.click();
-  if (localStorage.getItem('smart-heating-card-beta-theme') !== 'dark') throw new Error('dark theme was not persisted');
-  if (!oc.shadowRoot.querySelector('ha-card').classList.contains('sh-theme-dark') || beforeTheme === oc.shadowRoot.querySelector('ha-card').className) throw new Error('card did not switch to dark theme');
+  if (localStorage.getItem('smart-heating-card-beta-theme') !== 'light') throw new Error('light theme was not persisted after toggling from the dark default');
+  if (!oc.shadowRoot.querySelector('ha-card').classList.contains('sh-theme-light') || beforeTheme === oc.shadowRoot.querySelector('ha-card').className) throw new Error('card did not switch to light theme');
   oc.shadowRoot.querySelector('[data-theme-toggle]').click();
-  if (localStorage.getItem('smart-heating-card-beta-theme') !== 'light' || !oc.shadowRoot.querySelector('ha-card').classList.contains('sh-theme-light')) throw new Error('card did not switch back to light theme');
+  if (localStorage.getItem('smart-heating-card-beta-theme') !== 'dark' || !oc.shadowRoot.querySelector('ha-card').classList.contains('sh-theme-dark')) throw new Error('card did not switch back to dark theme');
   if (!sq('[data-status="preheat"]').getAttribute('style').includes('sh-status-pulse')) throw new Error('running pre-heat should pulse');
   if (!sq('[data-status="preheat"]').title.includes('Триває прогрів')) throw new Error('pre-heat tooltip not translated');
   if (!sq('[data-outage-btn]').classList.contains('active')) throw new Error('centre button not active with schedule control on');

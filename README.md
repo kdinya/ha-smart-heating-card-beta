@@ -39,10 +39,9 @@ All settings saved in browser storage use the `smart-heating-card-beta-` prefix.
 
 ## Design work
 
-The reference direction is a dark glass/graphite heating controller with a warm orange active state, a high-contrast central temperature dial, compact weather cards, connection-status cards and a five-button bottom rail. The staged redesign plan and component boundaries are documented in [`docs/REDESIGN.md`](docs/REDESIGN.md).
-
-The visual editor is being reorganized around the same blocks: **General**, **Overall layout**, **Left block** (weather), **Center** (dial and temperatures), **Right block** (humidity, connection scheme and power/outage settings), **Panel**, and **Appearance**. Header-specific controls are no longer shown in the editor; their YAML keys remain accepted by the runtime for backward compatibility.
-The runtime layout now uses glass information rails that automatically collapse hidden metrics and switch to a stacked mobile arrangement in both themes.
+The default appearance follows the supplied dark glass/graphite controller reference, with a warm orange active state, a larger seven-segment temperature dial, compact weather and connection cards, and a five-button glass bottom rail. The default aspect ratio is 1.64; it remains configurable. A light theme is still available with `theme: light` or the in-card theme toggle. The staged redesign plan and component boundaries are documented in [`docs/REDESIGN.md`](docs/REDESIGN.md).
+The visual editor is organized around the same blocks: **General**, **Overall layout**, **Left block** (weather), **Center** (dial and temperatures), **Right block** (humidity, connection scheme and power/outage settings), **Panel**, and **Appearance**. Header-specific controls are no longer shown in the editor; their YAML keys remain accepted by the runtime for backward compatibility.
+The runtime layout uses adaptive glass information rails that automatically collapse hidden metrics and switch to a stacked mobile arrangement in both themes. Theme typography, accent colors, major surfaces, spacing and radii are centralized in a design-token table.
 
 ## Development
 
