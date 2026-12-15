@@ -34,6 +34,7 @@ All redesign commits are made only in `ha-smart-heating-card-beta`. The producti
 - **Stage D — visual comparison:** tune the reference look at 16:9, 4:3, portrait and narrow mobile widths. Use reduced-motion snapshots and verify keyboard/touch targets.
 - **Stage E — production merge:** after beta validation, copy the card changes into `ha-smart-heating`, restore the production card type, bump the production version and release. The beta repository can then be archived.
 - **Stage F — block editor:** reorganize the visual editor around the reference layout: left weather block, center dial and temperature elements, right humidity/connection block, bottom panel and appearance. Header-only controls are hidden from the editor while remaining YAML-compatible in the runtime.
+- **Stage G — adaptive glass rails:** style the left weather and right connection rails as reference-like glass blocks, collapse hidden metrics without empty slots, and apply the same responsive stacking behavior to both light and dark themes.
 
 ## Release discipline
 
