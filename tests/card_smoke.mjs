@@ -14,6 +14,7 @@ global.setInterval = window.setInterval;
 global.clearInterval = window.clearInterval;
 
 const source = fs.readFileSync(process.argv[2], 'utf8');
+globalThis.SH_SEND_DELAY_MS = 0; // these tests check the service call of each tap; tests/perf_debounce.mjs checks the delay
 (0, eval)(source);
 
 const hass = {

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.10.0 — 2026-12-15
+
+Install through HACS by updating to 0.10.0. No storage migration. New optional key `send_delay` (ms, default 800).
+
+- Card −/+ (target, Eco) and Quick settings: the new value is shown at once and sent to Home Assistant only after the taps stop (800 ms; 250 ms after a slider is released). Five quick taps are one service call instead of five. A value still waiting is sent when the browser tab is hidden or the card is removed. Editor → General: "Delay before −/+ is sent to Home Assistant" (0 = send at once).
+- Faster updates: a state change re-parses only the part of the card that changed (background, header, left blocks, right blocks, dial, bottom panel are cached separately); block shapes are measured only when the size or layout changes, not on every update. Measured in Chromium: about 8.4 → 5 ms per update, forced page layout per update removed.
+- Theme switch happens in one frame: the 0.45 s colour/shadow transitions that repainted every blurred layer are turned off while switching.
+- Blocks and bottom panel look more three-dimensional: light top edge, darker bottom edge, soft sheen and a deeper shadow, in both themes. Opacity sliders still apply.
+- Right block titles (Room humidity, Connection scheme, contact labels) use sentence case like the left blocks instead of capitals.
+- Stage D: checked at 16:9, 4:3, portrait and phone width in both themes with reduced motion; added a visible keyboard focus ring on the card buttons.
+- New test `tests/perf_debounce.mjs` (delay, one call per burst, send on remove, partial update); runs in CI.
+
 ## 0.9.3 — 2026-12-15
 
 Install through HACS by updating to 0.9.3. No storage migration.

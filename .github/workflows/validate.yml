@@ -23,6 +23,7 @@ jobs:
       - run: node tests/card_smoke.mjs smart-heating-card-beta.js
       - run: node tests/card_interactions.mjs smart-heating-card-beta.js
       - run: node tests/controls_regression.mjs smart-heating-card-beta.js
+      - run: node tests/perf_debounce.mjs smart-heating-card-beta.js
 
   hacs:
     name: HACS

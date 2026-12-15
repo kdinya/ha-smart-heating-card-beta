@@ -8,6 +8,7 @@ import { JSDOM } from 'jsdom';
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://localhost/', pretendToBeVisual: true });
 const { window } = dom;
 for (const k of ['window','document','HTMLElement','customElements','CustomEvent','Event','localStorage','setInterval','clearInterval','MutationObserver','requestAnimationFrame','cancelAnimationFrame']) global[k] = k === 'window' ? window : window[k];
+globalThis.SH_SEND_DELAY_MS = 0; // these tests check the service call of each tap; tests/perf_debounce.mjs checks the delay
 (0, eval)(fs.readFileSync(process.argv[2], 'utf8'));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let checks = 0; const ok = () => { checks++; };

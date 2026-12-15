@@ -12,6 +12,7 @@ const { window } = dom;
 for (const k of ['window', 'document', 'HTMLElement', 'customElements', 'CustomEvent', 'Event', 'localStorage', 'setInterval', 'clearInterval', 'MutationObserver', 'requestAnimationFrame', 'cancelAnimationFrame']) {
   global[k] = k === 'window' ? window : window[k];
 }
+globalThis.SH_SEND_DELAY_MS = 0; // these tests check the service call of each tap; tests/perf_debounce.mjs checks the delay
 (0, eval)(fs.readFileSync(process.argv[2], 'utf8'));
 
 const ENTITY = 'climate.smart_heating';
