@@ -436,6 +436,14 @@ if (editor.config.panel_gap !== 3) throw new Error('slider did not write config'
   oc.hass = h2;
   const icons = [...oc.shadowRoot.querySelectorAll('.sh-status-icon')].map(i => i.dataset.status + ':' + i.dataset.on).join(',');
   if (icons !== 'outage:1,preheat:1') throw new Error('status icons wrong: ' + icons);
+  const themeToggle = sq('[data-theme-toggle]');
+  if (!themeToggle) throw new Error('quick theme toggle missing beside status icons');
+  const beforeTheme = oc.shadowRoot.querySelector('ha-card').className;
+  themeToggle.click();
+  if (localStorage.getItem('smart-heating-card-beta-theme') !== 'dark') throw new Error('dark theme was not persisted');
+  if (!oc.shadowRoot.querySelector('ha-card').classList.contains('sh-theme-dark') || beforeTheme === oc.shadowRoot.querySelector('ha-card').className) throw new Error('card did not switch to dark theme');
+  oc.shadowRoot.querySelector('[data-theme-toggle]').click();
+  if (localStorage.getItem('smart-heating-card-beta-theme') !== 'light' || !oc.shadowRoot.querySelector('ha-card').classList.contains('sh-theme-light')) throw new Error('card did not switch back to light theme');
   if (!sq('[data-status="preheat"]').getAttribute('style').includes('sh-status-pulse')) throw new Error('running pre-heat should pulse');
   if (!sq('[data-status="preheat"]').title.includes('Триває прогрів')) throw new Error('pre-heat tooltip not translated');
   if (!sq('[data-outage-btn]').classList.contains('active')) throw new Error('centre button not active with schedule control on');
