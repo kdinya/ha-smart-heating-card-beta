@@ -27,6 +27,10 @@ lovelace:
 
 Storage-mode dashboards should receive the resource automatically from HACS. If the card is not recognised after an update, use **HACS → Redownload**, restart Home Assistant, and refresh the browser cache.
 
+## Work scope
+
+All implementation work for this redesign is performed only in `kdinya/ha-smart-heating-card-beta`. The production repository [`kdinya/ha-smart-heating`](https://github.com/kdinya/ha-smart-heating) is treated as read-only and is consulted only for behavior comparison or for taking a specifically requested compatibility feature. No production files, branches, tags or releases are changed during beta development. See [`WORK_SCOPE.md`](WORK_SCOPE.md).
+
 ## Compatibility and safety
 
 The beta card uses the same climate entity, switch entities, sensors, services, visual editor, schedule controls, outage/inverter controls, statistics and translations as the current production card. It calls only the Smart Heating integration's existing services. It does not modify backend files.
