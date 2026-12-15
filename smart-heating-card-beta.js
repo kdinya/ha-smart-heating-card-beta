@@ -880,6 +880,12 @@ ha-card.sh-theme-dark,ha-card.sh-theme-light{--ui-scale:1!important;width:100%!i
 .sh-theme-dark .screen,.sh-theme-light .screen{width:100%!important;height:100%!important;min-height:0!important;aspect-ratio:auto!important;flex:1 1 auto!important}
 ha-card.sh-theme-dark,ha-card.sh-theme-light{--dial-size:min(clamp(200px,36cqw,540px),calc(100cqh - 220px))}
 .sh-theme-dark .dial .adjust,.sh-theme-light .dial .adjust{position:absolute!important;left:0!important;right:0!important;top:auto!important;bottom:7%!important;width:100%!important;display:flex!important;justify-content:space-between!important;align-items:center!important;padding:0 12%!important;box-sizing:border-box!important;transform:none!important;z-index:20!important}
+/* Layer order: surrounding objects < central dial < bottom navigation. */
+.sh-theme-dark .device,.sh-theme-light .device{position:relative!important;z-index:0!important}
+.sh-theme-dark .screen,.sh-theme-light .screen{position:relative!important;z-index:1!important}
+.sh-theme-dark .header-shell,.sh-theme-light .header-shell,.sh-theme-dark .screen-grid>.side,.sh-theme-light .screen-grid>.side{position:relative;z-index:1}
+.sh-theme-dark .center.group-climate,.sh-theme-light .center.group-climate{z-index:5!important}
+.sh-theme-dark .control-panel,.sh-theme-light .control-panel{position:relative!important;z-index:20!important}
 </style><style data-layout-override>ha-card{aspect-ratio:var(--card-ratio,1.5);border-radius:var(--card-radius,27px);overflow:hidden}.screen{flex:1 1 0;min-height:0;aspect-ratio:auto}.screen-grid{position:relative;width:100%;height:100%;grid-template-columns:30% 40% 30%;grid-template-rows:100%;gap:0;align-items:center}</style>${this._renderShell(renderView,cardStyle)}${this._alertDialog ? `<div class="modal-backdrop alert-backdrop" style="z-index:1150;padding:12px;background:#0009;position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center"><section class="modal" tabindex="-1" style="max-width:440px;width:100%;background:#111b21;border:1px solid #ef4444;box-shadow:0 12px 36px #ef444433,0 4px 20px #000;border-radius:14px;padding:18px 20px;color:#f1f5f9;position:relative">
   <button class="modal-close alert-close" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#94a3b8;font-size:22px;cursor:pointer">×</button>
   <div style="display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;color:#ef4444;margin-bottom:12px">
