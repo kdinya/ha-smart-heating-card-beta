@@ -1,0 +1,9 @@
+{
+  "name": "ha-smart-heating-card-beta",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/card_smoke.mjs smart-heating-card-beta.js",
+    "check": "node --check smart-heating-card-beta.js && cmp smart-heating-card-beta.js www/smart-heating-card-beta.js"
+  }
+}
