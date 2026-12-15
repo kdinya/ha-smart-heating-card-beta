@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0 — 2026-12-15
+
+Stage D4: left blocks. Install through HACS by updating to 0.6.0.
+
+- Five glass blocks on the left: 1 HEAT (flame tile, title, subtitle, grid/inverter icon), 2 outdoor temperature, 3 wind, 4 precipitation, 5 status row (power-outage plug, pre-heat thermometer, theme toggle).
+- Left edge aligned with the bottom panel; the right edge of every block follows the central dial as a concentric arc with a small gap, recalculated when the card is resized or the dial moves.
+- New icons for the flame, thermometer, wind, plug and pre-heat to match the reference; grid warning is now a red triangle.
+- Editor "Ліва частина": column position/size, block width, gap to the dial, spacing, corner radius; per block show/hide, height and content position/size.
+- Migration: the old weather-rail keys `weather_x/y/s`, `outdoor_x/y/s`, `wind_x/y/s`, `rain_x/y/s` are no longer used (the layout changed); use `left_*` and `lb_<block>_*`. `outdoor_visible`, `wind_visible`, `rain_visible` keep working. New: `heat_visible`, `status_visible`, `left_x/y/s`, `lb_width`, `lb_gap`, `lb_spacing`, `lb_radius`, `lb_<heat|outdoor|wind|rain|status>_h/x/y/s`.
+- The header title moved into block 1; the header keeps the clock and signal in place.
+
 ## 0.5.1 — 2026-12-15
 
 Central dial polish. Install through HACS by updating to 0.5.1.

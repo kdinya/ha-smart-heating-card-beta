@@ -36,6 +36,7 @@ All redesign commits are made only in `ha-smart-heating-card-beta`. The producti
 - **Stage G — adaptive glass rails:** completed in 0.2.0. The left weather and right connection rails use reference-like glass blocks, collapse hidden metrics without empty slots, and share responsive stacking behavior in both themes.
 - **Stage D1 — reference match, step 1 (background):** the card now owns a background scene (default dark/light interiors or a user image, adjustable blur and dimming) and the outer glass container of the reference. Next steps, each on its own branch merged into `main`: D2 bottom panel, D3 central dial, D4 left blocks, D5 right blocks.
 - **Stage D3 — reference match, step 3 (central dial):** completed in 0.5.0. Metal bezel with orange glowing arc, dark glossy face, DSEG7 digits, green power-schedule pill and orange-ringed −/+ buttons. 0.5.1 restores the original 7-segment font, adds the button gradient and wires every dial element and the power block to the editor. Next: D4 left blocks, D5 right blocks.
+- **Stage D4 — reference match, step 4 (left blocks):** completed in 0.6.0. Five glass blocks (HEAT, outdoor temperature, wind, precipitation, status/theme icons), left edge on the bottom panel line, right edge drawn as an arc concentric with the dial. All settings in the editor. Next: D5 right blocks.
 - **Stage E — production migration:** deferred until beta validation and a separate explicit user request. Production is read-only during beta work; any future migration must be a separate task.
 
 ## Release discipline

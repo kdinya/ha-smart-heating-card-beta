@@ -1,5 +1,5 @@
 /* Smart Heating Card Beta 0.5.0 — reference-aligned graphite glass controller */
-const SH_VERSION = '0.5.1';
+const SH_VERSION = '0.6.0';
 const SH_DESIGN_TOKENS = Object.freeze({
   shared: Object.freeze({
     font: 'Arial,Helvetica,sans-serif',
@@ -155,10 +155,9 @@ const SH_DEFAULTS = {
   date_group_x: 23, date_group_y: 1, date_x: 7.5, date_y: 14.5, date_s: 1.14,
   clock_x: 2.5, clock_y: -3, clock_s: 1.2, 'clock-x': -11, 'clock-y': -19,
   signal_x: 0.5, signal_y: 5.5, signal_s: 0.96,
-  weather_x: -1.5, weather_y: -16, weather_s: 0.98,
-  outdoor_visible: true, outdoor_x: 0, outdoor_y: 2, outdoor_s: 0.99,
-  wind_visible: true, wind_x: 1, wind_y: -1.5, wind_s: 0.99,
-  rain_visible: true, rain_x: 0, rain_y: -5, rain_s: 0.99,
+  outdoor_visible: true,
+  wind_visible: true,
+  rain_visible: true,
   climate_x: 0, climate_y: -17, climate_s: 2.44,
   dial_x: 0, dial_y: -20, dial_s: 0.62,
   room_x: 0, room_y: -9.5, room_s: 0.95,
@@ -179,7 +178,14 @@ const SH_DEFAULTS = {
   panel_x: 0, panel_y: 0, panel_s: 1, panel_h: 0, panel_gap: 0,
   panel_button_size: 1, 'panel-buttons_x': 6, 'panel-buttons_y': 8.5,
   'panel-buttons_s': 0.84, panel_buttons_s: 0.7, panel_buttons_y: 65.5,
-  effect_enabled: true, effect_x: 0, effect_y: 1.5, effect_s: 0.96, effect_opacity: 0.5};
+  effect_enabled: true, effect_x: 0, effect_y: 1.5, effect_s: 0.96, effect_opacity: 0.5,
+  /* D4 left column: 5 glass blocks aligned with the bottom panel, right edge following the dial. */
+  left_x: 0, left_y: 0, left_s: 1, lb_width: 28.6, lb_gap: 1.1, lb_spacing: 1.15, lb_radius: 1.8,
+  heat_visible: true, status_visible: true,
+  lb_heat_h: 121, lb_outdoor_h: 112, lb_wind_h: 97, lb_rain_h: 89, lb_status_h: 80,
+  lb_heat_x: 0, lb_heat_y: 0, lb_heat_s: 1, lb_outdoor_x: 0, lb_outdoor_y: 0, lb_outdoor_s: 1,
+  lb_wind_x: 0, lb_wind_y: 0, lb_wind_s: 1, lb_rain_x: 0, lb_rain_y: 0, lb_rain_s: 1,
+  lb_status_x: 0, lb_status_y: 0, lb_status_s: 1};
 /* Groups get a --<id>-x/-y/-s triplet; items are the individual blocks inside them. */
 const SH_GROUPS = ['header', 'weather', 'climate', 'panel'];
 const SH_ITEMS = ['brand', 'brand-icon', 'date', 'clock', 'signal', 'outdoor', 'wind', 'rain', 'dial', 'room', 'target', 'adjust', 'power', 'humidity', 'humidity-int', 'humidity-dec', 'humidity-unit', 'scheme'];
@@ -350,6 +356,7 @@ class SmartHeatingCard extends HTMLElement {
       },{threshold:[0,0.1,1.0]});
       this._observer.observe(this);
     }catch(e){}
+    try{if(typeof ResizeObserver==='function'){this._lbResize=new ResizeObserver(()=>this._scheduleLeftLayout());this._lbResize.observe(this);}}catch(e){}
   }
   /* Stage 3.5: CSS animations (flame, dots, alerts) stop while the card is not visible. */
   _syncPaused(){const hidden=(typeof document!=='undefined'&&document.hidden)||Boolean(this._isLowVisibility);this.classList.toggle('sh-paused',hidden);}
@@ -361,6 +368,8 @@ class SmartHeatingCard extends HTMLElement {
       this._onVisibilityChange=null;
     }
     if(this._observer){this._observer.disconnect();this._observer=null;}
+    if(this._lbResize){this._lbResize.disconnect();this._lbResize=null;}
+    if(this._lbFrame&&typeof cancelAnimationFrame==='function'){cancelAnimationFrame(this._lbFrame);this._lbFrame=null;}
   }
   getCardSize(){return 9;}
   /* Re-render only when a watched entity actually changed: `hass` is replaced on every state update in HA. */
@@ -529,9 +538,60 @@ class SmartHeatingCard extends HTMLElement {
 <i style="${signalInfo.bars >= 4 ? `background:${signalInfo.color};box-shadow:0 0 5px ${signalInfo.color}88;opacity:1` : 'opacity:0.25;background:#64748b;box-shadow:none'}"></i>
 </span></div><div class="line"></div></div>${(activeProgId || ecoTimerActive) ? `<div class="program-pill" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:5px;background:#0f181eb8;border:1px solid ${currentSlotIsEco ? '#10b981' : 'var(--orange)'};border-radius:12px;padding:2px 8px;font-size:10px;color:#e2e8f0;backdrop-filter:blur(6px);z-index:10;box-shadow:0 2px 6px #000a"><span style="width:6px;height:6px;border-radius:50%;background:${currentSlotIsEco ? '#10b981' : 'var(--orange)'};box-shadow:0 0 6px ${currentSlotIsEco ? '#10b981' : 'var(--orange)'}"></span><b>${ecoTimerActive ? 'ECO' : activeProgId}</b> <span style="color:#94a3b8;font-size:9px">${currentSlotIsEco ? ('ECO ' + ecoTemp + '°C') : ('TARGET ' + targetStr + '°C')}</span></div>` : ''}`;
   }
+  /* D4: the weather metrics now live in the left column (_renderLeftColumn); the empty rail keeps the grid columns. */
   _renderWeatherRail(view) {
-    const {outdoorVisible,outdoor,isLabelOn,getLabel,tr,windVisible,wind,rainVisible,rain,rainIcon}=view;
-    return `<div class="side group-weather"><div class="metric element-outdoor" style="display:${outdoorVisible?'':'none'}"><div class="metric-icon weather-icon"><svg viewBox="0 0 32 32"><path d="M14 4a3 3 0 0 1 6 0v14.6a6 6 0 1 1-6 0Z"/><path d="M17 11v9.6"/><path d="M11 9h1.5M11 13h1.5M11 17h1.5"/></svg></div><div><label style="${isLabelOn('outdoor')?'':'visibility:hidden'}">${this.safe(getLabel('outdoor',tr('outdoor')))}</label><strong>${outdoor==='—'?SH_DOTS:`${this.safe(outdoor)} <em>°C</em>`}</strong></div></div><div class="metric element-wind" style="display:${windVisible?'':'none'}"><div class="metric-icon weather-icon"><svg viewBox="0 0 32 32"><path d="M3 11h16c3 0 3-5 0-5-1.4 0-2.4.7-3 1.8M3 16h22c4 0 4 6 0 6-1.7 0-2.8-.8-3.5-2M3 21h10"/></svg></div><div><label style="${isLabelOn('wind')?'':'visibility:hidden'}">${this.safe(getLabel('wind',tr('wind')))}</label><strong>${wind==='—'?SH_DOTS:this.safe(wind)}</strong></div></div><div class="metric element-rain" style="display:${rainVisible?'':'none'}"><div class="metric-icon weather-icon"><svg viewBox="0 0 32 32">${rainIcon}</svg></div><div><label style="${isLabelOn('rain')?'':'visibility:hidden'}">${this.safe(getLabel('rain',tr('rain')))}</label><strong>${rain==='—'?SH_DOTS:this.safe(rain)}</strong></div></div></div>`;
+    return `<div class="side group-weather lb-placeholder" aria-hidden="true"></div>`;
+  }
+  _lbNum(key){const v=Number(this.config?.[key]);return Number.isFinite(v)?v:(Number.isFinite(Number(SH_DEFAULTS[key]))?Number(SH_DEFAULTS[key]):0);}
+  /* D4: five glass blocks on the left. Their right edge is a concentric arc around the dial (see _layoutLeft). */
+  _renderLeftColumn(view) {
+    const {powerIcon,outdoorVisible,outdoor,isLabelOn,getLabel,tr,windVisible,wind,rainVisible,rain,rainIcon,outageStatus}=view;
+    const c=this.config||{},N=k=>this._lbNum(k),cl=(k,lo,hi)=>SH_CLAMP(N(k),lo,hi,SH_DEFAULTS[k]);
+    const paths=this._lbPaths||{};
+    const block=(key,visible,inner)=>{const d=paths[key];const pv=`--lb-h:${cl('lb_'+key+'_h',20,400)};--lb-x:${N('lb_'+key+'_x')};--lb-y:${N('lb_'+key+'_y')};--lb-s:${SH_CLAMP(N('lb_'+key+'_s'),.25,4,1)}`;
+      return `<div class="lb lb-${key}${d?' lb-shaped':''}" data-lb="${key}" style="${pv}${visible?'':';display:none'}"><div class="lb-glass"${d?` style="clip-path:path('${d}')"`:''}></div><svg class="lb-edge" aria-hidden="true"><defs><linearGradient id="lbs-${key}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" class="lb-s0"/><stop offset="1" class="lb-s1"/></linearGradient><filter id="lbb-${key}" filterUnits="userSpaceOnUse" x="-300" y="-300" width="3000" height="3000"><feGaussianBlur stdDeviation="9"/></filter><mask id="lbm-${key}" maskUnits="userSpaceOnUse" x="-300" y="-300" width="3000" height="3000"><rect x="-300" y="-300" width="3000" height="3000" fill="#fff"/><path class="lb-p" d="${d||''}" fill="#000"/></mask></defs><path class="lb-p lb-sh" d="${d||''}" filter="url(#lbb-${key})" mask="url(#lbm-${key})" transform="translate(0 7)"/><path class="lb-p lb-line" d="${d||''}" stroke="url(#lbs-${key})"/></svg><div class="lb-in">${inner}</div></div>`;};
+    const flame=`<svg class="lb-flame" viewBox="0 0 64 80" aria-hidden="true"><defs><linearGradient id="lbf-o" x1=".2" y1="1" x2=".6" y2="0"><stop offset="0" stop-color="#e8381a"/><stop offset=".45" stop-color="#ff6a1a"/><stop offset=".8" stop-color="#ff9a22"/><stop offset="1" stop-color="#ffc24a"/></linearGradient><linearGradient id="lbf-i" x1=".5" y1="1" x2=".5" y2="0"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff9b2e"/></linearGradient></defs><path fill="url(#lbf-o)" d="M33 2C35 15 46 21 52 33c6 11 6 25-2 35-5 7-12 10-18 10-11 0-22-6-26-18-4-11 0-22 6-30 1 5 3 9 7 11-1-10 2-18 8-24 5-5 8-10 8-15Z"/><path fill="url(#lbf-i)" d="M32 74c-7 0-13-5-13-13 0-7 4-11 8-16 1 4 3 6 6 7-1-6 1-11 5-15 1 6 4 9 7 13 3 4 4 8 2 13-2 7-8 11-15 11Z"/><path fill="#2a1408" opacity=".55" d="M32 70c-4 0-7-3-7-8 0-4 2-7 5-10 0 3 2 5 4 5-1-4 1-7 3-9 1 4 3 6 4 9 1 3 1 6-1 9-2 3-5 4-8 4Z"/></svg>`;
+    const heat=`<div class="lb-tile">${flame}</div><div class="lb-brand"><b style="${isLabelOn('title')?'':'visibility:hidden'}">${this.safe(getLabel('title',c.title||'HEAT'))}</b><small style="${isLabelOn('subtitle')?'':'visibility:hidden'}">${this.safe(getLabel('subtitle','GAS BOILER'))}</small></div>${powerIcon?`<div class="lb-power">${powerIcon}</div>`:''}`;
+    const metric=(key,icon,label,value)=>`<div class="lb-well">${icon}</div><div class="lb-txt"><label style="${isLabelOn(key)?'':'visibility:hidden'}">${this.safe(getLabel(key,tr(key)))}</label><strong>${value}</strong></div>`;
+    const ico=p=>`<svg class="lb-ico" viewBox="0 0 32 32" aria-hidden="true">${p}</svg>`;
+    const tIcon=ico('<path d="M13 5.6a3 3 0 0 1 6 0v12.2a6 6 0 1 1-6 0Z"/><path d="M16 11v10"/><circle cx="16" cy="22.6" r="2.2" fill="currentColor" stroke="none"/><path d="M19.5 9.5h2M19.5 13h2M19.5 16.5h2" stroke-width="1.5"/>');
+    const wIcon=ico('<path d="M4 12.5h15.5a3.6 3.6 0 1 0-3.4-4.8"/><path d="M4 17h21a3.6 3.6 0 1 1-3.4 4.8"/><path d="M4 21.5h11"/>');
+    const rIcon=ico(rainIcon);
+    const outdoorVal=outdoor==='—'?SH_DOTS:`${this.safe(outdoor)} <em>°C</em>`;
+    const windVal=wind==='—'?SH_DOTS:this.safe(wind);
+    const rainVal=rain==='—'?SH_DOTS:this.safe(rain);
+    const colVars=`--left-x:${N('left_x')};--left-y:${N('left_y')};--left-s:${SH_CLAMP(N('left_s'),.25,4,1)};--lb-w:${cl('lb_width',10,48)};--lb-sp:${cl('lb_spacing',0,8)};--lb-r:${cl('lb_radius',0,6)}`;
+    return `<div class="lb-col" style="${colVars}">`
+      +block('heat',c.heat_visible!==false,heat)
+      +block('outdoor',outdoorVisible,metric('outdoor',tIcon,'outdoor',outdoorVal))
+      +block('wind',windVisible,metric('wind',wIcon,'wind',windVal))
+      +block('rain',rainVisible,metric('rain',rIcon,'rain',rainVal))
+      +block('status',c.status_visible!==false,outageStatus)
+      +`</div>`;
+  }
+  _scheduleLeftLayout(){if(typeof requestAnimationFrame!=='function'||this._lbFrame)return;this._lbFrame=requestAnimationFrame(()=>{this._lbFrame=null;try{this._layoutLeft();}catch(err){console.warn('Smart Heating card: left layout',err);}});}
+  /* Shapes every left block: rounded left corners, right edge = arc concentric with the dial bezel plus a gap. */
+  _layoutLeft(){
+    const root=this.shadowRoot;if(!root)return;
+    const col=root.querySelector('.lb-col');const bez=root.querySelector('.dial.rd .rd-bezel')||root.querySelector('.dial');const dev=root.querySelector('.device');
+    if(!col||!bez||!dev)return;
+    const br=bez.getBoundingClientRect(),dr=dev.getBoundingClientRect();if(!br.width||!dr.width)return;
+    const unit=dr.width/100,free=getComputedStyle(col).position!=='absolute';
+    const R=br.width/2+this._lbNum('lb_gap')*unit,cx=br.left+br.width/2,cy=br.top+br.height/2,rad=SH_CLAMP(this._lbNum('lb_radius'),0,6,1.8)*unit;
+    const paths=this._lbPaths||(this._lbPaths={});
+    col.querySelectorAll('.lb[data-lb]').forEach(el=>{
+      const key=el.dataset.lb,w=el.offsetWidth,h=el.offsetHeight;if(!w||!h)return;
+      const r=el.getBoundingClientRect(),k=(r.width/w)||1,lx=(cx-r.left)/k,ly=(cy-r.top)/k,lR=R/k;
+      const f=y=>{if(free)return w;const dy=y-ly;if(Math.abs(dy)>=lR)return w;return Math.max(w*.4,Math.min(w,lx-Math.sqrt(lR*lR-dy*dy)));};
+      const q=Math.max(0,Math.min(rad/k,h/2,w/4)),P=v=>Math.round(v*10)/10,K=.448;
+      const tx=f(0),bx=f(h);
+      let d=`M${P(q)} 0H${P(tx-q)}C${P(tx-K*q)} 0 ${P(f(K*q))} ${P(K*q)} ${P(f(q))} ${P(q)}`;
+      for(let y=q+2;y<h-q;y+=2)d+=`L${P(f(y))} ${P(y)}`;
+      d+=`L${P(f(h-q))} ${P(h-q)}C${P(f(h-K*q))} ${P(h-K*q)} ${P(bx-K*q)} ${P(h)} ${P(bx-q)} ${P(h)}H${P(q)}A${P(q)} ${P(q)} 0 0 1 0 ${P(h-q)}V${P(q)}A${P(q)} ${P(q)} 0 0 1 ${P(q)} 0Z`;
+      paths[key]=d;
+      const glass=el.querySelector('.lb-glass');if(glass)glass.style.clipPath=`path('${d}')`;
+      el.querySelectorAll('.lb-edge .lb-p').forEach(p=>p.setAttribute('d',d));el.classList.add('lb-shaped');
+    });
   }
   _renderClimateDial(view) {
     const {showFlame,enabled,heating,flameDim,powerLine,room,roomInt,roomDec,targetInt,targetDec,currentTempStep}=view;
@@ -555,7 +615,7 @@ class SmartHeatingCard extends HTMLElement {
   }
   _renderShell(view,cardStyle) {
     const {enabled,themeClass,outageStatus}=view;
-    return `<ha-card class="${enabled?'is-enabled':'is-disabled'} ${themeClass}" style="${cardStyle}">${this._renderBackground(themeClass)}<div class="device"><section class="screen">${this._renderHeader(view)}<div class="screen-grid">${this._renderWeatherRail(view)}${this._renderClimateDial(view)}${this._renderConnectionRail(view)}</div>${outageStatus}</section>${this._renderBottomRail(view)}</div></ha-card>`;
+    return `<ha-card class="${enabled?'is-enabled':'is-disabled'} ${themeClass}" style="${cardStyle}">${this._renderBackground(themeClass)}<div class="device"><section class="screen">${this._renderHeader(view)}<div class="screen-grid">${this._renderWeatherRail(view)}${this._renderClimateDial(view)}${this._renderConnectionRail(view)}</div></section>${this._renderLeftColumn(view)}${this._renderBottomRail(view)}</div></ha-card>`;
   }
   _render(){
     if(!this.shadowRoot||!this._hass||!this.config?.entity)return;
@@ -640,7 +700,7 @@ class SmartHeatingCard extends HTMLElement {
     const powerErr=a.power_template_error;let powerIcon='';
     if(a.inverter_template){const inv=a.power_mode==='inverter';const pc=inv?'#facc15':'#22c55e';const tip=[tr(inv?'power_inverter':'power_grid'),powerErr?tr('power_tpl_error')+': '+powerErr:''].filter(Boolean).join(' · ');
       const svg=inv?'<rect x="2.5" y="4" width="19" height="15" rx="2.6"/><rect x="5" y="6.6" width="8.4" height="5.4" rx="1" stroke-width="1.2"/><path d="M6.1 9.4c.7-1.9 1.4-1.9 2.1 0s1.4 1.9 2.1 0 1.4-1.9 2 0" stroke-width="1.1"/><path d="M15.6 7.2h3.4M15.6 9.3h3.4M15.6 11.4h3.4" stroke-width="1.1"/><circle class="pw-led" cx="6.4" cy="15.6" r="1" fill="currentColor" stroke="none"/><path d="M17.9 13.6l-2 3h1.9l-1 2.3" stroke-width="1.2"/><path d="M5.5 19v1.8M18.5 19v1.8"/>':'<path d="M12 2.4 10.4 6.6 8.2 21.6M12 2.4l1.6 4.2 2.2 15"/><path d="M4.4 6.6h15.2M6 11h12" stroke-width="1.5"/><path d="M10.4 6.6 13.4 11M13.6 6.6 10.6 11M10.1 11l4.4 5.3M13.9 11l-4.4 5.3M9.3 16.3h5.4M9.5 16.3l5.6 5.3M14.5 16.3l-5.6 5.3" stroke-width="1"/><path d="M4.8 6.6v1.9M19.2 6.6v1.9M6.4 11v1.9M17.6 11v1.9" stroke-width="1.4"/><path d="M5.6 21.6h12.8"/>';
-      powerIcon=`<span class="power-icon" title="${this.safe(tip)}" style="display:inline-flex;align-items:center;gap:2px;align-self:center;color:${pc};filter:drop-shadow(0 0 4px ${pc}88)"><svg class="pw-svg ${inv?'is-inv':'is-grid'}" viewBox="0 0 24 24" style="width:clamp(20px,3.8cqw,54px);height:clamp(20px,3.8cqw,54px);fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round">${svg}</svg>${powerErr?'<span style="color:#ef4444;font-size:clamp(9px,1.5cqw,20px)">⚠</span>':''}</span>`;}
+      powerIcon=`<span class="power-icon" title="${this.safe(tip)}" style="display:inline-flex;align-items:center;gap:2px;align-self:center;color:${pc};filter:drop-shadow(0 0 4px ${pc}88)"><svg class="pw-svg ${inv?'is-inv':'is-grid'}" viewBox="0 0 24 24" style="width:clamp(20px,3.8cqw,54px);height:clamp(20px,3.8cqw,54px);fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round">${svg}</svg>${powerErr?'<svg class="pw-warn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6 21.6 20.4H2.4Z"/><path d="M12 9.6v5"/><circle cx="12" cy="17.5" r=".95" fill="currentColor" stroke="none"/></svg>':''}</span>`;}
     const nowMs=Date.now();const futureMs=iso=>{const ms=iso?new Date(iso).getTime():NaN;return Number.isFinite(ms)&&ms>nowMs?ms:null;};const fmtPower=ms=>{const d=new Date(ms);const t=tr('power_at')+' '+d.toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit'});const day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();const diff=Math.round((day(d)-day(new Date(nowMs)))/86400000);return diff===0?t:diff===1?tr('power_tomorrow')+' '+t:d.toLocaleDateString(locale,{day:'2-digit',month:'2-digit'})+' '+t;};
     /* Only the nearest upcoming event: "power goes off at …" or "power comes back at …". */
     const offMs=a.outage_entity?futureMs(a.power_next_outage):null;const onMs=a.power_back_entity?futureMs(a.power_back_at):null;const nextOff=offMs!==null&&(onMs===null||offMs<=onMs);
@@ -654,13 +714,13 @@ class SmartHeatingCard extends HTMLElement {
     const themeToggleLabel=resolvedTheme==='dark'?'Switch to light theme':'Switch to dark theme';
     const themeToggleIcon=resolvedTheme==='dark'?'<path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="3.5"/>':'<path d="M20.5 14.7A8.5 8.5 0 0 1 9.3 3.5 8.5 8.5 0 1 0 20.5 14.7Z"/>';
     const themeToggleMarkup=`<button type="button" class="sh-theme-toggle" data-theme-toggle aria-label="${themeToggleLabel}" title="${themeToggleLabel}"><svg viewBox="0 0 24 24" aria-hidden="true">${themeToggleIcon}</svg></button>`;
-    let outageStatus=`<div class="sh-status" style="position:absolute;left:clamp(6px,1.4cqw,20px);bottom:clamp(4px,1cqw,14px);display:flex;gap:clamp(4px,.8cqw,12px);align-items:center;z-index:3">`;
+    let outageStatus=`<div class="sh-status lb-status-row">`;
     if(a.outage_entity){
       const mode=a.power_mode||'normal';const ico=(on,color,run,tip,svg,kind)=>`<span class="sh-status-icon" data-status="${kind}" data-on="${on?1:0}" title="${this.safe(tip)}" style="display:inline-flex;color:${on?color:'#64748b'};opacity:${on?1:.4};${on?`filter:drop-shadow(0 0 4px ${color}88);`:''}${run?'animation:sh-status-pulse 1.6s ease-in-out infinite;':''}"><svg viewBox="0 0 24 24" style="width:clamp(14px,3.2cqw,44px);height:clamp(14px,3.2cqw,44px);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round">${svg}</svg></span>`;
       const preOff=mode==='pre_outage';const preRun=mode==='preheat';
       const checkAt=a.power_preheat_at?new Date(a.power_preheat_at):null;const checkStr=checkAt&&Number.isFinite(checkAt.getTime())?' · '+tr('st_check_at')+' '+tr('power_at')+' '+checkAt.toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit'}):'';
-      outageStatus+=ico(outageOn,preOff?'#ef4444':'#22c55e',false,tr(preOff?'st_pre_outage':outageOn?'st_outage_on':'st_outage_off'),'<path d="M9 2v5M15 2v5"/><path d="M6.5 7h11v3.5a5.5 5.5 0 0 1-11 0Z"/><path d="M12 16v6"/>'+(outageOn?'':'<path d="M3 3l18 18"/>'),'outage')
-        +ico(preheatOn,'#ff9418',preheatOn&&preRun,tr(preRun&&preheatOn?'st_preheat_run':preheatOn?'st_preheat_on':'st_preheat_off')+(preheatOn&&!preRun?checkStr:''),'<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z"/><path d="M12 9v7"/><path d="M18 4v6M15.8 6.2 18 4l2.2 2.2"/>','preheat')
+      outageStatus+=ico(outageOn,'#f0283a',preOff,tr(preOff?'st_pre_outage':outageOn?'st_outage_on':'st_outage_off'),'<path d="M9 2.2v4.3M15 2.2v4.3"/><path d="M5.8 6.5h12.4v3.6a6.2 6.2 0 0 1-12.4 0Z"/><path d="M12 9.4c-.9 1.2-1.4 2-1.4 2.6a1.4 1.4 0 0 0 2.8 0c0-.6-.5-1.4-1.4-2.6Z" fill="currentColor" stroke-width="1"/><path d="M12 16.3v3.2"/><circle cx="12" cy="21" r="1.4"/>'+(outageOn?'':'<path d="M3 3l18 18"/>'),'outage')
+        +ico(preheatOn,'#ff9418',preheatOn&&preRun,tr(preRun&&preheatOn?'st_preheat_run':preheatOn?'st_preheat_on':'st_preheat_off')+(preheatOn&&!preRun?checkStr:''),'<path d="M8.6 14.3V5.2a2.6 2.6 0 0 1 5.2 0v9.1a4.6 4.6 0 1 1-5.2 0Z"/><path d="M11.2 8.6v8.4"/><circle cx="11.2" cy="18.3" r="1.7" fill="currentColor"/><path d="M13.8 7.4h1.6M13.8 10.4h1.6" stroke-width="1.3"/><path d="M19 2.6v5.2M16.4 5.2h5.2"/>','preheat')
         ;
     }
     outageStatus+=themeToggleMarkup+'</div>';
@@ -1065,6 +1125,66 @@ ha-card .center.group-climate .dial.rd .power-times{transform:translateX(-50%) t
 }
 @media (prefers-reduced-motion:reduce){.dial.rd .rd-arc,ha-card .center.group-climate .dial.rd .adjust button{transition:none!important}}
 
+</style><style data-reference-left>
+/* Stage D4: left column — HEAT, outdoor temperature, wind, precipitation and the status/theme row.
+   Left edge aligned with the bottom panel; the right edge is drawn by _layoutLeft as an arc concentric with the dial. */
+ha-card .group-header>.brand{visibility:hidden!important;pointer-events:none!important}
+ha-card .screen-grid>.lb-placeholder{visibility:hidden!important}
+.lb-col{position:absolute;z-index:3;left:calc(2.35cqw + var(--panel-x,0) * 1cqw);top:8.2cqh;bottom:calc(23.9cqh + var(--panel-h,0) * 1cqh);width:calc(var(--lb-w,28.6) * 1cqw);display:flex;flex-direction:column;gap:calc(var(--lb-sp,1.15) * 1cqh);transform:translate(calc(var(--left-x,0) * 1cqw),calc(var(--left-y,0) * 1cqh)) scale(var(--left-s,1));transform-origin:top left;font-family:Roboto,'Segoe UI',Arial,Helvetica,sans-serif;letter-spacing:0;pointer-events:none}
+.lb{position:relative;flex:var(--lb-h,100) 1 0;min-height:0;pointer-events:auto}
+.lb-glass{position:absolute;inset:0;border-radius:calc(var(--lb-r,1.8) * 1cqw)}
+.lb:not(.lb-shaped) .lb-glass{border:1px solid var(--lb-line,#ffffff33);box-sizing:border-box}
+.lb.lb-shaped .lb-glass{border-radius:0}
+.lb-edge{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
+.lb-edge .lb-line{fill:none;stroke-width:1.2}
+.lb-edge .lb-sh{fill:var(--lb-shadow,#0009)}
+.lb-glass{z-index:0}.lb-edge{z-index:1}
+.lb-in{position:absolute;inset:0;z-index:2;display:flex;align-items:center;gap:1.05cqw;padding:0 1cqw 0 .95cqw;box-sizing:border-box;min-width:0;transform:translate(calc(var(--lb-x,0) * 1cqw),calc(var(--lb-y,0) * 1cqh)) scale(var(--lb-s,1));transform-origin:left center}
+/* HEAT block */
+.lb-tile{position:relative;flex:0 0 auto;width:6.1cqw;height:min(7.3cqw,calc(100% - 2.2cqh));border-radius:1.5cqw;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.lb-flame{width:76%;height:auto;max-height:88%;overflow:visible;filter:drop-shadow(0 0 .55cqw #ff6a1a8c)}
+.lb-brand{min-width:0;display:flex;flex-direction:column;justify-content:center;padding-left:.15cqw}
+.lb-brand b{display:block;font-size:2.9cqw;line-height:1;font-weight:600;letter-spacing:.015em;white-space:nowrap}
+.lb-brand small{display:block;margin-top:1.55cqh;font-size:1.56cqw;line-height:1;font-weight:400;letter-spacing:.01em;white-space:nowrap}
+.lb-power{position:absolute;left:18.2cqw;top:2.6cqh}
+.lb-power>span{align-items:flex-start!important;gap:.65cqw!important}
+.lb-power svg.pw-svg{width:3.05cqw!important;height:3.55cqw!important;stroke-width:2!important}
+.lb-power .pw-warn{width:1.75cqw;height:1.75cqw;margin-top:.9cqh;fill:none;stroke:#ef3340;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;color:#ef3340;filter:drop-shadow(0 0 3px #ef334088)}
+/* metric blocks */
+.lb-well{flex:0 0 auto;width:4.75cqw;height:4.75cqw;border-radius:50%;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.lb-ico{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.lb-txt{min-width:0;display:flex;flex-direction:column;gap:1.25cqh;padding-left:.1cqw}
+.lb-txt label{display:block;font-size:1.33cqw;line-height:1.1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-txt strong{display:block;font-size:2.8cqw;line-height:1;font-weight:700;white-space:nowrap}
+.lb-txt em{font-style:normal;font-weight:400;font-size:.63em;margin-left:.12em}
+.lb-rain .lb-txt strong{font-size:1.85cqw}
+.lb-txt .sh-dots i{width:.5cqw;height:.5cqw}
+/* status / theme row */
+.lb-status .lb-in{padding-left:1.75cqw}
+ha-card .lb-col .sh-status{position:static!important;display:flex;align-items:center;gap:2.05cqw!important}
+ha-card .lb-col .sh-status .sh-status-icon svg{width:3.35cqw!important;height:3.35cqw!important;stroke-width:1.9!important}
+ha-card .lb-col .sh-status .sh-theme-toggle{width:3.35cqw;height:3.35cqw;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;cursor:pointer}
+ha-card .lb-col .sh-status .sh-theme-toggle svg{width:100%;height:100%;stroke-width:1.7}
+ha-card .lb-col .sh-status .sh-theme-toggle:hover,ha-card .lb-col .sh-status .sh-theme-toggle:focus-visible{background:none;box-shadow:0 0 0 2px #ff941855;transform:scale(1.06)}
+/* dark */
+ha-card.sh-theme-dark .lb-col{--lb-line:#ffffff33;--lb-shadow:#000a}
+ha-card.sh-theme-dark .lb-glass{background:linear-gradient(160deg,#ffffff1d 0%,#ffffff0b 42%,#060c126b 100%)}
+ha-card.sh-theme-dark .lb-s0{stop-color:#fff;stop-opacity:.34}ha-card.sh-theme-dark .lb-s1{stop-color:#fff;stop-opacity:.07}
+ha-card.sh-theme-dark .lb-tile{background:radial-gradient(circle at 50% 62%,#ff6a1a2e 0%,transparent 62%),linear-gradient(150deg,#3b4046 0%,#252a30 45%,#15191d 100%);border:1px solid #ffffff26;box-shadow:inset 0 1px #ffffff2e,inset 0 -6px 12px #0006,0 5px 12px #0008}
+ha-card.sh-theme-dark .lb-brand b{color:#f3f5f7}ha-card.sh-theme-dark .lb-brand small{color:#eba43c}
+ha-card.sh-theme-dark .lb-well{color:#dde3e9;background:radial-gradient(circle at 50% 30%,#2c353d 0%,#182027 60%,#11171c 100%);box-shadow:0 0 0 1px #ffffff17,inset 0 1px 1px #ffffff21,inset 0 -3px 6px #0009,0 2px 5px #0006}
+ha-card.sh-theme-dark .lb-rain .lb-well{color:#e8c56c}
+ha-card.sh-theme-dark .lb-txt label{color:#d6dce2}ha-card.sh-theme-dark .lb-txt strong{color:#f7f9fa}ha-card.sh-theme-dark .lb-txt em{color:#e9edf0}
+ha-card.sh-theme-dark .lb-col .sh-status .sh-theme-toggle{color:#c3ccd4}
+/* light */
+ha-card.sh-theme-light .lb-col{--lb-line:#ffffffee;--lb-shadow:#5a6a7d55}
+ha-card.sh-theme-light .lb-glass{background:linear-gradient(160deg,#ffffffd6 0%,#ffffff9e 50%,#eef2f5a8 100%)}
+ha-card.sh-theme-light .lb-s0{stop-color:#fff;stop-opacity:1}ha-card.sh-theme-light .lb-s1{stop-color:#c3ccd6;stop-opacity:.75}
+ha-card.sh-theme-light .lb-tile{background:radial-gradient(circle at 50% 62%,#ff7a1a1c 0%,transparent 62%),linear-gradient(150deg,#ffffff 0%,#f1f4f6 55%,#dfe5ea 100%);border:1px solid #ffffff;box-shadow:inset 0 1px #fff,inset 0 -5px 10px #b8c3cd55,0 5px 12px #64748b45}
+ha-card.sh-theme-light .lb-brand b{color:#1b232c}ha-card.sh-theme-light .lb-brand small{color:#f3961c}
+ha-card.sh-theme-light .lb-well{color:#18222c;background:radial-gradient(circle at 50% 30%,#ffffff 0%,#f2f5f7 65%,#e3e8ec 100%);box-shadow:0 0 0 1px #ffffffd9,inset 0 1px #fff,inset 0 -3px 6px #b9c4ce66,0 2px 6px #64748b33}
+ha-card.sh-theme-light .lb-txt label{color:#26303a}ha-card.sh-theme-light .lb-txt strong{color:#131b23}ha-card.sh-theme-light .lb-txt em{color:#1f2933}
+ha-card.sh-theme-light .lb-col .sh-status .sh-theme-toggle{color:#3c4b5a}
 </style>${this._renderShell(renderView,cardStyle)}${this._alertDialog ? `<div class="modal-backdrop alert-backdrop" style="z-index:1150;padding:12px;background:#0009;position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center"><section class="modal" tabindex="-1" style="max-width:440px;width:100%;background:#111b21;border:1px solid #ef4444;box-shadow:0 12px 36px #ef444433,0 4px 20px #000;border-radius:14px;padding:18px 20px;color:#f1f5f9;position:relative">
   <button class="modal-close alert-close" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#94a3b8;font-size:22px;cursor:pointer">×</button>
   <div style="display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;color:#ef4444;margin-bottom:12px">
@@ -1291,7 +1411,7 @@ ${this._confirmDialog?`<div class="modal-backdrop confirm-backdrop" style="z-ind
 <button class="sh-reset-btn" data-reset-labels type="button">${tr('reset_labels')}</button>
 </div>`:''}</div>
 </div></section></div>`:''}`)){this._hasRenderedOnce=true;return;}
-    const root=this.shadowRoot;
+    const root=this.shadowRoot;this._scheduleLeftLayout();
     const closeMenu=()=>{this._menuOpen=false;this.render()};
     
 
@@ -1964,9 +2084,15 @@ class SmartHeatingCardEditor extends HTMLElement {
     const stateObj=this._hass?.states?.[this.config?.entity], a=stateObj?.attributes||{};
     const general=`<div class="field"><label>${this._ui('Ентіті пристрою')}</label><ha-entity-picker id="entity"></ha-entity-picker></div><div class="field"><label>${this._ui('Тема картки')}</label><div class="choices"><button type="button" data-theme-choice="light" class="${editorTheme==='light'?'active':''}">${this._ui('Світла')}</button><button type="button" data-theme-choice="dark" class="${editorTheme==='dark'?'active':''}">${this._ui('Темна')}</button></div></div>`;
     const layout=this._block('Загальна розкладка',this._ctrl('Пропорція картки (Шир/Вис)','screen_aspect_ratio',{min:1.2,max:2.5,step:.05,unit:''})+this._ctrl('Заокруглення картки','card_radius',{min:0,max:100,step:1,unit:'px'})+this._ctrl('Вертикальний зсув вмісту','row_offset_y',{min:-100,max:140,step:.5,unit:'%'})+this._ctrl('Ширина внутрішньої рамки','frame_width',{min:0,max:8,step:.1,unit:''}))
-      +this._block('Позиція лівого блоку',this._place('weather'))
+      +this._block('Позиція лівої колонки',this._place('left'))
       +this._block('Позиція панелі',this._place('panel'));
-    const left=this._block('Погода',this._block('Температура на вулиці',this._toggle('Показувати температуру на вулиці','outdoor_visible')+this._place('outdoor'))+this._block('Вітер',this._toggle('Показувати вітер','wind_visible')+this._place('wind'))+this._block('Опади',this._toggle('Показувати опади','rain_visible')+this._place('rain')));
+    const lbInner=k=>this._ctrl('Висота блоку (частка колонки)','lb_'+k+'_h',{min:20,max:400,step:1,unit:''})+this._block('Вміст блоку',this._place('lb_'+k));
+    const left=this._block('Колонка ліворуч (5 блоків)',this._place('left')+this._ctrl('Ширина блоків','lb_width',{min:10,max:48,step:.1,unit:'%'})+this._ctrl('Відступ від кола','lb_gap',{min:0,max:8,step:.1,unit:'%'})+this._ctrl('Проміжок між блоками','lb_spacing',{min:0,max:8,step:.05,unit:'%'})+this._ctrl('Заокруглення кутів','lb_radius',{min:0,max:6,step:.1,unit:'%'}))
+      +this._block('1 · HEAT',this._toggle('Показувати блок HEAT','heat_visible')+lbInner('heat'))
+      +this._block('2 · Температура на вулиці',this._toggle('Показувати температуру на вулиці','outdoor_visible')+lbInner('outdoor'))
+      +this._block('3 · Вітер',this._toggle('Показувати вітер','wind_visible')+lbInner('wind'))
+      +this._block('4 · Опади',this._toggle('Показувати опади','rain_visible')+lbInner('rain'))
+      +this._block('5 · Вимкнення, розігрів, тема',this._toggle('Показувати блок іконок','status_visible')+lbInner('status'));
     const center=this._block('Вся центральна частина (коло з елементами)',this._place('climate'))+this._block('Центральне коло',this._place('dial'))
       +this._block('Блок увімкнення / вимкнення світла',this._toggle('Показувати блок світла','power_visible')+this._place('power'))
       +this._block('Поточна температура',this._place('room')+this._toggle('Десяткова частина температури','room_dec_visible')+this._ctrl('Розмір десяткової частини','room_decimal_size',{min:.25,max:2.5,step:.05,unit:''})+this._toggle('Одиниця температури','room_unit_visible')+this._ctrl('Розмір знаку температури','room_unit_size',{min:.25,max:2.5,step:.05,unit:''})+this._ctrl('Відстань між цифрами','room_letter_spacing',{min:-12,max:8,step:.5,unit:'px'}))
