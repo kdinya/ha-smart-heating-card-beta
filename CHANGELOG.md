@@ -4,6 +4,11 @@
 
 Reference design steps D1 (background) and D2 (bottom panel). Install through HACS by updating to 0.4.0.
 
+### Fix (re-published in place)
+
+- Removed the large frosted glass container behind all content. The background image now sits directly behind the elements, with no underlay block. The `bg_panel` / `bg_panel_blur` options and their editor controls are gone (old YAML values are ignored).
+- Bottom panel moved closer to the reference: pill-shaped frosted bar (~15 % tall), lighter glass with blur, thicker metal button rims and larger icons in both themes.
+
 ### Stage D2 (bottom panel)
 
 - Rebuilt the bottom rail to the reference geometry: a full-width frosted glass bar (≈95 % of the card, ≈14 % tall, rounded corners) with five equal columns and round metal buttons (≈7.35 % of the card width) in both themes.
@@ -12,7 +17,7 @@ Reference design steps D1 (background) and D2 (bottom panel). Install through HA
 
 ### Stage D1 (background)
 
-- Added a dedicated background layer behind the card: default blurred interior scenes for the dark and light references, adjustable blur (`bg_blur`, 0–40 px), dimming (`bg_dim`, 0–80 %) and a large frosted glass container (`bg_panel`, `bg_panel_blur`) that frames all content like the reference.
+- Added a dedicated background layer behind the card: default blurred interior scenes for the dark and light references, adjustable blur (`bg_blur`, 0–40 px) and dimming (`bg_dim`, 0–80 %).
 - Added `bg_image` for a custom background (`/local/…`, `/api/image/serve/…`, `https://…` or an embedded data URL). URLs are validated and escaped before they reach the style attribute.
 - New "ФОН / BACKGROUND" editor section with an upload button (stored through Home Assistant's image API, with a compressed embedded-JPEG fallback), a URL field, a reset-to-default button and blur/dimming/glass sliders.
 - Theme switching still updates the card in place, including the background scene.
