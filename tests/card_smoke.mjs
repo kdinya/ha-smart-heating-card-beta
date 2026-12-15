@@ -668,6 +668,46 @@ if (editor.config.panel_gap !== 3) throw new Error('slider did not write config'
   if (r.status !== 0) { process.stderr.write(r.stdout + r.stderr); throw new Error('card interactions failed'); }
 }
 
+// Stage D1 — background layer, custom image, blur and editor wiring
+{
+  const make = (extra = {}) => {
+    const el = document.createElement('smart-heating-card-beta');
+    document.body.appendChild(el);
+    el.setConfig({ type: 'custom:smart-heating-card-beta', entity: 'climate.smart_heating', language: 'uk', ...extra });
+    el.hass = hass;
+    return el;
+  };
+  const bgOf = (el) => el.shadowRoot.querySelector('.sh-bg');
+  const defaultBg = make();
+  if (!bgOf(defaultBg) || !bgOf(defaultBg).querySelector('.sh-bg-img') || !bgOf(defaultBg).querySelector('.sh-bg-glass')) throw new Error('default background layers missing');
+  if (!bgOf(defaultBg).getAttribute('style').includes('data:image/svg+xml')) throw new Error('default dark scene should be an embedded SVG');
+  if (!bgOf(defaultBg).getAttribute('style').includes('--bgblur:8px')) throw new Error('default background blur should be 8px');
+  const custom = make({ bg_image: '/local/room.jpg', bg_blur: 20, bg_dim: 30, bg_panel_blur: 5 });
+  const customStyle = bgOf(custom).getAttribute('style');
+  if (!customStyle.includes('url(/local/room.jpg)') || !customStyle.includes('--bgblur:20px') || !customStyle.includes('--bgdim:0.3') || !customStyle.includes('--gblur:5px')) throw new Error('custom background settings were not applied: ' + customStyle);
+  const hostile = make({ bg_image: 'javascript:alert(1)' });
+  if (bgOf(hostile).getAttribute('style').includes('javascript')) throw new Error('unsafe background URL must be rejected');
+  const quoted = make({ bg_image: '/local/a");background:red;x(".jpg' });
+  if (/[")]/.test(bgOf(quoted).getAttribute('style').replace(/url\([^)]*\)/, ''))) throw new Error('background URL must not break out of the style attribute');
+  if (bgOf(make({ bg_panel: false })).querySelector('.sh-bg-glass')) throw new Error('bg_panel:false should remove the glass container');
+  const previousTheme = localStorage.getItem('smart-heating-card-beta-theme');
+  localStorage.setItem('smart-heating-card-beta-theme', 'light');
+  const light = make({ theme: 'light' });
+  if (!light.shadowRoot.querySelector('ha-card').classList.contains('sh-theme-light')) throw new Error('light card expected');
+  if (bgOf(light).getAttribute('style') === bgOf(defaultBg).getAttribute('style')) throw new Error('light theme needs its own default scene');
+  if (previousTheme === null) localStorage.removeItem('smart-heating-card-beta-theme'); else localStorage.setItem('smart-heating-card-beta-theme', previousTheme);
+  const editor = document.createElement('smart-heating-card-beta-editor');
+  document.body.appendChild(editor);
+  editor.setConfig({ type: 'custom:smart-heating-card-beta', entity: 'climate.smart_heating', language: 'uk' });
+  editor.hass = hass;
+  editor._open = { ...editor._open, background: true };
+  editor.render();
+  const root = editor.shadowRoot;
+  if (!root.querySelector('input#bg_image') || !root.querySelector('[data-bg-file]') || !root.querySelector('#bg_blur') || !root.querySelector('#bg_panel_blur')) throw new Error('background editor controls missing');
+  root.querySelector('[data-bg-clear]').click();
+  if (editor.config.bg_image !== '') throw new Error('clearing the background should reset bg_image');
+}
+
 console.log('SMOKE OK');
 
 process.exit(0);
