@@ -156,8 +156,8 @@ const ignore = new Set([
 ]);
 const missing = [...readByCard].filter(k => !exposed.has(k) && !ignore.has(k));
 // group/item triplets are generated, check them explicitly
-const groups = ['left', 'climate', 'panel'];
-const items = ['lb_heat', 'lb_outdoor', 'lb_wind', 'lb_rain', 'lb_status', 'dial', 'room', 'target', 'adjust', 'humidity', 'scheme'];
+const groups = ['left', 'right', 'climate', 'panel'];
+const items = ['lb_heat', 'lb_outdoor', 'lb_wind', 'lb_rain', 'lb_status', 'rb_clock', 'rb_extra', 'dial', 'room', 'target', 'adjust', 'humidity', 'scheme'];
 for (const prefix of [...groups, ...items]) {
   for (const axis of ['_x', '_y', '_s']) {
     if (!keys.has(prefix + axis)) missing.push(prefix + axis);

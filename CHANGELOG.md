@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0 — 2026-12-15
+
+Stage D5: right blocks. Install through HACS by updating to 0.7.0.
+
+- Four glass blocks on the right: 1 clock, date and signal, 2 room humidity, 3 connection scheme, 4 a spare block (hidden by default, ready for an entity later).
+- Right edge aligned with the bottom panel; the left edge of every block follows the central dial as a concentric arc with a small gap, mirroring the left column.
+- Clock in the 7-segment font with four green signal bars and the date as "Вт, 15 грудня 2026 р."; orange drop icon for humidity; round contact buttons (thermometer with gear, stopwatch) with red "!" alert badges and two-line labels, as in the reference, in both themes.
+- Block titles never overflow: they wrap to a second line (also on the left column).
+- Theme toggle: switching to dark now also switches the default background scene to the dark one (it stayed light until the next full render).
+- Editor "Правий блок": column position/size, block width, gap to the dial, spacing, corner radius; per block show/hide, height and content position/size; clock block can hide the date or the signal.
+- Migration: `humidity_x/y/s` and `scheme_x/y/s` now offset the content inside their blocks; their defaults are reset to 0/0/1, so old values from the previous layout should be reset in the editor. New: `right_x/y/s`, `rb_width`, `rb_gap`, `rb_spacing`, `rb_radius`, `clock_visible`, `rb_date_visible`, `rb_signal_visible`, `scheme_visible`, `extra_visible`, `rb_<clock|humidity|scheme|extra>_h`, `rb_clock_x/y/s`, `rb_extra_x/y/s`.
+- The header clock and signal are replaced by block 1.
+
 ## 0.6.0 — 2026-12-15
 
 Stage D4: left blocks. Install through HACS by updating to 0.6.0.
