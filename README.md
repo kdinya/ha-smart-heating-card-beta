@@ -1,0 +1,52 @@
+# Smart Heating Card Beta
+
+Standalone beta Lovelace card for the [Smart Heating](https://github.com/kdinya/ha-smart-heating) Home Assistant integration. This repository contains **frontend only**: it does not install or replace the Python integration and does not create any Home Assistant entities.
+
+The beta card is intentionally registered under a separate type, so it can run next to the production card while the visual redesign is tested:
+
+```yaml
+type: custom:smart-heating-card-beta
+entity: climate.your_smart_heating_entity
+```
+
+## Install and update through HACS
+
+1. In HACS, open **⋮ → Custom repositories**.
+2. Add `kdinya/ha-smart-heating-card-beta` and choose **Dashboard**.
+3. Install **Smart Heating Card Beta**.
+4. Add the card above to a dashboard and refresh the browser after an update.
+
+For YAML-mode dashboards, add this resource manually because Home Assistant does not allow integrations or HACS to edit YAML resources:
+
+```yaml
+lovelace:
+  resources:
+    - url: /hacsfiles/ha-smart-heating-card-beta/smart-heating-card-beta.js
+      type: module
+```
+
+Storage-mode dashboards should receive the resource automatically from HACS. If the card is not recognised after an update, use **HACS → Redownload**, restart Home Assistant, and refresh the browser cache.
+
+## Compatibility and safety
+
+The beta card uses the same climate entity, switch entities, sensors, services, visual editor, schedule controls, outage/inverter controls, statistics and translations as the current production card. It calls only the Smart Heating integration's existing services. It does not modify backend files.
+
+All settings saved in browser storage use the `smart-heating-card-beta-` prefix. Production-card settings are therefore left untouched, and beta settings can be removed independently by clearing that prefix from the browser's local storage.
+
+## Design work
+
+The reference direction is a dark glass/graphite heating controller with a warm orange active state, a high-contrast central temperature dial, compact weather cards, connection-status cards and a five-button bottom rail. The staged redesign plan and component boundaries are documented in [`docs/REDESIGN.md`](docs/REDESIGN.md).
+
+## Development
+
+The root file is the HACS runtime artifact. The copy under `www/` is kept identical for local inspection and future packaging work.
+
+```bash
+npm install --no-save jsdom
+npm test
+npm run check
+```
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).
