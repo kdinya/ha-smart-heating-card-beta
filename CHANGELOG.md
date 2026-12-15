@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0 — 2026-12-15
+
+Reference design step D3 (central dial). Install through HACS by updating to 0.5.0.
+
+- Rebuilt the central dial to the reference: brushed-metal bezel (silver in the light theme), orange glowing arc from ≈ 8 o'clock to ≈ 1 o'clock (grey when the thermostat is off), dark groove, thin silver rim and a dark glossy face with a diagonal reflection.
+- Digits now use DSEG7 Classic Bold (SIL OFL 1.1, embedded and shipped in `fonts/`): large room temperature with a smaller decimal and a seven-segment °C mark; target temperature without a unit between the buttons.
+- Power schedule line restyled: green bulb + label and a green glowing pill with a clock icon; the "о / at" prefix is hidden visually but kept in the text.
+- −/+ buttons: dark discs with an orange ring and glow, thick white SVG glyphs, placed on the lower part of the face.
+- Landscape geometry: diameter ≈ 45 % of the card width, centre ≈ 41 % of its height; editor offsets for the climate group and dial still apply relative to the defaults.
+- The animated dial background (ticks/sweep) and the burner flame are not part of the reference and are hidden by default. New option `dial_effects: true` (editor: Зовнішній вигляд) shows them over the design again.
+
 ## 0.4.0 — 2026-12-15
 
 Reference design steps D1 (background) and D2 (bottom panel). Install through HACS by updating to 0.4.0.
