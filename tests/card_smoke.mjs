@@ -132,7 +132,8 @@ const texts = new Set([...editor.shadowRoot.querySelectorAll('input[type=text]')
 console.log('editor sliders:', keys.size, '| toggles:', toggles.size, '| text fields:', texts.size);
 
 // every config key the card reads must be reachable from the editor
-const exposed = new Set([...keys, ...toggles, ...texts, 'entity', 'language', 'connection_mode', 'theme', 'layout']);
+const choices = new Set([...editor.shadowRoot.querySelectorAll('[data-flame-style]')].length ? ['flame_style'] : []);
+const exposed = new Set([...keys, ...toggles, ...texts, ...choices, 'entity', 'language', 'connection_mode', 'theme', 'layout']);
 const readByCard = new Set();
 for (const m of source.matchAll(/this\.config(?:\?)?\.([a-z0-9_]+)/g)) readByCard.add(m[1]);
 for (const m of source.matchAll(/[^A-Za-z0-9_]n\('([a-z0-9_]+)'/g)) readByCard.add(m[1]);
@@ -396,7 +397,7 @@ for (const key of ['brand_x', 'brand_y', 'header_inner_y', 'signal_x']) if (keys
   const withContact = closed => { const c = powerHass.states['climate.smart_heating']; const sw = c.attributes.switch_1; const st = { ...powerHass.states, 'climate.smart_heating': { ...c, state: 'heat', attributes: { ...c.attributes, power_mode: 'normal', contact_1_effective: true, contact_1_enabled: true, contact_1_state: closed, heating: closed } } }; if (sw) st[sw] = { entity_id: sw, state: closed ? 'on' : 'off', attributes: {} }; return { ...powerHass, states: st }; };
   pc.setConfig({ type: 'custom:smart-heating-card-beta', entity: 'climate.smart_heating', language: 'uk' });
   pc.hass = withContact(true);
-  if (!pc.shadowRoot.querySelector('.flame-effect.is-active') || pc.shadowRoot.querySelectorAll('.flame-effect .tongue').length !== 9 || !pc.shadowRoot.querySelector('.dial-fx.has-flame')) throw new Error('burner flame should show with contact 1 closed');
+  if (!pc.shadowRoot.querySelector('.flame-effect.is-active') || pc.shadowRoot.querySelectorAll('.flame-effect .fl-t').length !== 7 || pc.shadowRoot.querySelectorAll('.flame-effect .fl-w').length !== 6 || !pc.shadowRoot.querySelector('.dial-fx.has-flame')) throw new Error('burner flame should show with contact 1 closed');
   if (!pc.shadowRoot.querySelector('.dial-fx.fx-heat')) throw new Error('dial background should glow while heating');
   pc.hass = withContact(false);
   if (pc.shadowRoot.querySelector('.flame-effect.is-active')) throw new Error('flame must not show with contact 1 open');
@@ -725,3 +726,10 @@ for (const key of ['brand_x', 'brand_y', 'header_inner_y', 'signal_x']) if (keys
 console.log('SMOKE OK');
 
 process.exit(0);
+
+// 0.9.0: transparency + phone dial spacing sliders exist, the flame is not tied to "dial effects".
+for (const key of ['blocks_opacity', 'panel_opacity', 'm_dial_top', 'm_dial_bottom']) {
+  if (!keys.has(key)) throw new Error(`0.9.0 editor slider missing: ${key}`);
+}
+if (/\.dial\.rd:not\(\.rd-fx\) \.flame-effect\{display:none/.test(source)) throw new Error('flame is still hidden behind the dial-effects toggle');
+console.log('0.9.0 checks passed');

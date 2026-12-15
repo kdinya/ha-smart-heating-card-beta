@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0 — 2026-12-15
+
+Install through HACS by updating to 0.9.0. No storage migration: all new options have defaults that keep the 0.8.0 look.
+
+- New flame on the dial while contact 1 is closed: soft, layered fire tongues with a bright core, flames that break off and rise, a flickering glow and a row of blue burner jets. Built only from animations the GPU handles (movement and fade), about 15 animated elements, paused when the card is off screen and simplified in the editor preview. The flame no longer depends on "Dial effects over the design"; it has its own switch.
+- Editor → Appearance: "Flame look" — Live fire (default) or Gas burner (blue). "Flame opacity" slider (was "decorative effect opacity").
+- Editor → General layout → Opacity: "Opacity of all blocks" (block backgrounds and edges; text and icons stay solid) and "Panel opacity" (bottom panel background, border, shadow and blur). New keys `blocks_opacity`, `panel_opacity` (0–1, default 1).
+- Editor → General layout → Phone (narrow screen): "Space above the dial" and "Space below the dial" (px, −200…120, default 0). Negative values pull the dial up under the top blocks and the blocks below up onto the dial; the card gets shorter accordingly. On phones the dial is now always drawn under the blocks. New keys `m_dial_top`, `m_dial_bottom`.
+- Fixed: on wide screens the −/+ buttons could stop responding when the left or right block column reached the dial (after changing column width, position or gap) — the invisible rectangle of a block caught the tap. Blocks now let taps through everywhere except their own controls (theme switch, contact buttons, alerts).
+
 ## 0.8.0 — 2026-12-15
 
 Stage D7: phone layout, theme schedule, faster taps. Install through HACS by updating to 0.8.0.
