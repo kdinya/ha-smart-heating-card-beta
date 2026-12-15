@@ -41,6 +41,8 @@ All settings saved in browser storage use the `smart-heating-card-beta-` prefix.
 
 The reference direction is a dark glass/graphite heating controller with a warm orange active state, a high-contrast central temperature dial, compact weather cards, connection-status cards and a five-button bottom rail. The staged redesign plan and component boundaries are documented in [`docs/REDESIGN.md`](docs/REDESIGN.md).
 
+The visual editor is being reorganized around the same blocks: **General**, **Overall layout**, **Left block** (weather), **Center** (dial and temperatures), **Right block** (humidity, connection scheme and power/outage settings), **Panel**, and **Appearance**. Header-specific controls are no longer shown in the editor; their YAML keys remain accepted by the runtime for backward compatibility.
+
 ## Development
 
 The root file is the HACS runtime artifact. The copy under `www/` is kept identical for local inspection and future packaging work.
