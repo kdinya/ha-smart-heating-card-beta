@@ -38,6 +38,7 @@ All redesign commits are made only in `ha-smart-heating-card-beta`. The producti
 - **Stage D3 — reference match, step 3 (central dial):** completed in 0.5.0. Metal bezel with orange glowing arc, dark glossy face, DSEG7 digits, green power-schedule pill and orange-ringed −/+ buttons. 0.5.1 restores the original 7-segment font, adds the button gradient and wires every dial element and the power block to the editor. Next: D4 left blocks, D5 right blocks.
 - **Stage D4 — reference match, step 4 (left blocks):** completed in 0.6.0. Five glass blocks (HEAT, outdoor temperature, wind, precipitation, status/theme icons), left edge on the bottom panel line, right edge drawn as an arc concentric with the dial. All settings in the editor. Next: D5 right blocks.
 - **Stage D5 — reference match, step 5 (right blocks):** completed in 0.7.0. Four glass blocks (clock/date/signal, humidity, connection scheme, spare block hidden by default), right edge on the bottom panel line, left edge drawn as an arc concentric with the dial. All settings in the editor.
+- **Stage D6 — polish:** completed in 0.7.1. Fixed 1280 px design canvas (preview = dashboard), lightweight editor preview, static styles kept between updates, per-block title/value sizes, column width/height, panel radius and button gap, °C baseline, target halo.
 - **Stage E — production migration:** deferred until beta validation and a separate explicit user request. Production is read-only during beta work; any future migration must be a separate task.
 
 ## Release discipline

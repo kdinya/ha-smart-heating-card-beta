@@ -153,6 +153,9 @@ const ignore = new Set([
   // Supplied by the Smart Heating device (integration attributes), not by the card editor.
   'switch_1', 'switch_2', 'contact_1_active', 'contact_2_active', 'title', 'signal_entity',
   'custom_labels', 'labels_visible', 'shutdown_contact_1', 'shutdown_contact_2',
+  // D6: kept for YAML backward compatibility only. Column scale was replaced by width + height,
+  // the duplicated "centre dial" group by the single centre group, panel_gap by panel_btn_gap.
+  'left_s', 'right_s', 'dial_x', 'dial_y', 'dial_s', 'panel_gap',
 ]);
 const missing = [...readByCard].filter(k => !exposed.has(k) && !ignore.has(k));
 // group/item triplets are generated, check them explicitly
@@ -160,15 +163,26 @@ const groups = ['left', 'right', 'climate', 'panel'];
 const items = ['lb_heat', 'lb_outdoor', 'lb_wind', 'lb_rain', 'lb_status', 'rb_clock', 'rb_extra', 'dial', 'room', 'target', 'adjust', 'humidity', 'scheme'];
 for (const prefix of [...groups, ...items]) {
   for (const axis of ['_x', '_y', '_s']) {
-    if (!keys.has(prefix + axis)) missing.push(prefix + axis);
+    if (!keys.has(prefix + axis) && !ignore.has(prefix + axis)) missing.push(prefix + axis);
   }
 }
 if (missing.length) throw new Error('config keys not exposed in the editor: ' + missing.join(', '));
 for (const key of ['brand_x', 'brand_y', 'header_inner_y', 'signal_x']) if (keys.has(key)) throw new Error(`header-only YAML key unexpectedly exposed in editor: ${key}`);
 
-editor.shadowRoot.getElementById('panel_gap').value = '3';
-editor.shadowRoot.getElementById('panel_gap').dispatchEvent(new window.Event('input', { bubbles: true }));
-if (editor.config.panel_gap !== 3) throw new Error('slider did not write config');
+{
+  let emitted = 0; const onChange = () => emitted++;
+  editor.addEventListener('config-changed', onChange);
+  const sl = editor.shadowRoot.getElementById('panel_btn_gap');
+  sl.value = '3'; sl.dispatchEvent(new window.Event('input', { bubbles: true }));
+  if (editor.config.panel_btn_gap !== 3) throw new Error('slider did not write config');
+  sl.value = '4'; sl.dispatchEvent(new window.Event('input', { bubbles: true }));
+  if (emitted !== 0) throw new Error('dragging a slider should not emit on every input event');
+  sl.dispatchEvent(new window.Event('change', { bubbles: true }));
+  if (emitted !== 1 || editor.config.panel_btn_gap !== 4) throw new Error('slider release should emit once with the final value');
+  editor.removeEventListener('config-changed', onChange);
+  for (const k of ['left_s', 'right_s', 'dial_x', 'panel_gap']) if (editor.shadowRoot.getElementById(k)) throw new Error('duplicated control still in editor: ' + k);
+  for (const k of ['lb_height', 'rb_height', 'panel_radius', 'lb_heat_ts', 'lb_heat_vs', 'rb_clock_ts', 'rb_humidity_vs']) if (!editor.shadowRoot.getElementById(k)) throw new Error('missing editor control: ' + k);
+}
 
 // language chosen from the card's own settings window must reach the (separate)
 // editor instance immediately, and a freshly created editor must remember it.
@@ -406,7 +420,7 @@ if (editor.config.panel_gap !== 3) throw new Error('slider did not write config'
   document.body.appendChild(pe);
   pe.setConfig({ type: 'custom:smart-heating-card-beta', entity: 'climate.smart_heating', language: 'en' });
   pe.hass = powerHass;
-  pe._open.right = true; pe.render();
+  pe._open.left = true; pe.render(); // D6: outage settings live in left block 5
   const ta = pe.shadowRoot.querySelector('textarea[data-power="inverter_template"]');
   if (!ta || ta.value !== '{{ 1 > 0 }}') throw new Error('inverter template field missing');
   const pickers = [...pe.shadowRoot.querySelectorAll('[data-power-picker]')].map(p => p.dataset.powerPicker).join(',');
@@ -518,7 +532,7 @@ if (editor.config.panel_gap !== 3) throw new Error('slider did not write config'
   const ed = document.createElement('smart-heating-card-beta-editor');
   document.body.appendChild(ed);
   ed.setConfig({ type: 'custom:smart-heating-card-beta', entity: 'climate.smart_heating', language: 'uk' });
-  ed.hass = h2; ed._open.right = true; ed.render();
+  ed.hass = h2; ed._open.left = true; ed.render();
   for (const sel of ['[data-power-toggle="outage_control_enabled"]', '[data-power-toggle="preheat_enabled"]', '[data-power="outage_pre_off_min"]', '[data-power="preheat_delta"]']) {
     const el = ed.shadowRoot.querySelector(sel);
     if (!el || el.nextElementSibling?.tagName !== 'LABEL' || el.previousElementSibling) throw new Error('caption should be under ' + sel);
