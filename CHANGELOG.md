@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.0 — 2026-12-15
+
+Stage D7: phone layout, theme schedule, faster taps. Install through HACS by updating to 0.8.0.
+
+- Phone layout (narrow or portrait screens): HEAT and the clock/date block side by side, the dial full width below, then two columns — outdoor temperature, wind, rain and status on the left; humidity and connection scheme on the right — and the bottom panel full width. Drawn on a fixed 400 px phone canvas and scaled to the card width, so it looks the same on every phone. Dark and light themes.
+- New editor option "Card layout": Auto (default), Phone, Wide.
+- Settings → Theme: switch the theme on a schedule, with the times for the light and the dark theme. A manual toggle lasts until the next scheduled change. Saved on the device.
+- Speed: Home Assistant updates now change only the parts of the card that differ (about 1 element per temperature update instead of ~390), so buttons are no longer replaced under the finger and every tap registers. Glass blur was removed from blocks (heavy on phones and tablets); taps no longer wait for the double-tap zoom delay.
+- −/+ : quick taps add up and the new target shows on the dial at once, before Home Assistant confirms.
+- Fixed: on narrow screens the card collapsed to zero height.
+
 ## 0.7.1 — 2026-12-15
 
 Stage D6: polish of the reference match. Install through HACS by updating to 0.7.1.

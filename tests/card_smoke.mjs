@@ -132,7 +132,7 @@ const texts = new Set([...editor.shadowRoot.querySelectorAll('input[type=text]')
 console.log('editor sliders:', keys.size, '| toggles:', toggles.size, '| text fields:', texts.size);
 
 // every config key the card reads must be reachable from the editor
-const exposed = new Set([...keys, ...toggles, ...texts, 'entity', 'language', 'connection_mode', 'theme']);
+const exposed = new Set([...keys, ...toggles, ...texts, 'entity', 'language', 'connection_mode', 'theme', 'layout']);
 const readByCard = new Set();
 for (const m of source.matchAll(/this\.config(?:\?)?\.([a-z0-9_]+)/g)) readByCard.add(m[1]);
 for (const m of source.matchAll(/[^A-Za-z0-9_]n\('([a-z0-9_]+)'/g)) readByCard.add(m[1]);

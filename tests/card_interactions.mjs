@@ -90,7 +90,10 @@ const ok = () => { checked += 1; };
 
 // ---- screen: -/+ ----
 await click('.adjust button[data-delta^="-"]'); expectCall('minus', 'climate', 'set_temperature', { entity_id: ENTITY, temperature: 21.5 }); ok();
-await click('.adjust button:not([data-delta^="-"])'); expectCall('plus', 'climate', 'set_temperature', { temperature: 22.5 }); ok();
+// 0.8.0: quick taps add up before Home Assistant reports back (−0.5 then +0.5 returns to 22).
+await click('.adjust button:not([data-delta^="-"])'); expectCall('plus', 'climate', 'set_temperature', { temperature: 22 }); ok();
+await click('.adjust button:not([data-delta^="-"])'); expectCall('plus twice', 'climate', 'set_temperature', { temperature: 22.5 }); ok();
+if ($('.target-int').textContent !== '22' || $('.target-dec').textContent !== '.5') throw new Error('pending target not shown on the dial');
 await update({ temperature: 24 });
 await click('.adjust button:not([data-delta^="-"])'); expectCall('plus after update', 'climate', 'set_temperature', { temperature: 24.5 }); ok();
 await update({ temperature: 35 });

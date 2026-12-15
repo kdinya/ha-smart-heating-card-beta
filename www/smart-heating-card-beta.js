@@ -1,6 +1,9 @@
 /* Smart Heating Card Beta 0.7.0 — reference-aligned graphite glass controller */
-const SH_VERSION = '0.7.1';
+const SH_VERSION = '0.8.0';
 const SH_CANVAS_W = 1280;
+/* 0.8.0: narrow screens are drawn on a fixed 400 × 852 px phone canvas and scaled to the card width. */
+const SH_MOBILE_W = 400;
+const SH_MOBILE_H = 852;
 const SH_DESIGN_TOKENS = Object.freeze({
   shared: Object.freeze({
     font: 'Arial,Helvetica,sans-serif',
@@ -118,6 +121,7 @@ ensureGlobal7SegmentFont();
 
 const SH_LANG_KEY = 'smart-heating-card-beta-language';
 const SH_THEME_KEY = 'smart-heating-card-beta-theme';
+const SH_THEME_SCHED_KEY = 'smart-heating-card-beta-theme-schedule';
 const SH_TEMP_STEP_KEY = 'smart-heating-card-beta-temp-step';
 const SH_OPEN_KEY = 'smart-heating-card-beta-open-sections';
 const SH_PROG_KEY = 'smart-heating-card-beta-programs';
@@ -251,8 +255,8 @@ const SH_WEATHER_TEXT = (raw, tr) => {
 const SH_RAIN_ICON = (state) => SH_RAIN_ICONS[String(state ?? '').trim().toLowerCase()] || SH_RAIN_ICON_RAINY;
 const SH_DOTS = '<span class="sh-dots"><i></i><i></i><i></i></span>';
 const SH_DICT = {
-  uk: {outage_title: 'Відключення світла: котел і прогрів', st_on: 'Увімкнено', st_off: 'Вимкнено', outage_control: 'Керувати котлом за графіком відключень', outage_pre_off: 'Вимкнути котел за, хв', outage_resume: 'Увімкнути, якщо відключення не сталося, через, хв', preheat: 'Прогрів перед відключенням', preheat_lead: 'Перевірити температуру за, хв до відключення', preheat_delta: 'Увімкнути, якщо нижче цільової на, °C', preheat_invalid: 'Перевірка прогріву має бути раніше, ніж вимкнення котла', outage_no_entity: 'Сенсор часу відключення не вибрано. Виберіть його в редакторі картки: Керування → Відключення світла та інвертор.', save: 'Зберегти', st_outage_on: 'Керування за графіком відключень увімкнено', st_outage_off: 'Керування за графіком відключень вимкнено', st_pre_outage: 'Котел вимкнено перед відключенням', st_preheat_on: 'Прогрів перед відключенням увімкнено', st_preheat_off: 'Прогрів перед відключенням вимкнено', st_preheat_run: 'Триває прогрів перед відключенням', st_check_at: 'перевірка', render_error: 'Помилка відображення картки Smart Heating', power_grid: 'Живлення від мережі', power_inverter: 'Живлення від інвертора', power_off_at: 'Світло вимкнуть', power_off_short: 'Вимкнуть', power_on_at: 'Світло увімкнуть', power_on_short: 'Увімкнуть', power_at: 'о', power_tomorrow: 'завтра', unit_min: 'хв', unit_h: 'год', signal: 'Сигнал', alert_tip: 'Порада: перевірте живлення реле, якість сигналу бездротової мережі або перезапустіть відповідний модуль.', got_it: 'Зрозуміло', cancel: 'Скасувати', confirm: 'Підтвердити', unit_s: 'с', label_hide: 'Приховати підпис', label_show: 'Показати підпис', history_empty: 'Дані історії завантажуються або відсутні', alert_title: 'Аварія: Блок {n} (Контакт {n})', alert_default: 'Немає зв’язку або сталася помилка синхронізації з реле.', c1_on_title: 'Увімкнення Контакту 1', c1_off_title: 'Вимкнення Контакту 1', c1_on_msg: 'Увімкнути Контакт 1 (автоматичний термостат)? Котел працюватиме за температурою та гістерезисом.', c1_off_msg: 'Вимкнути Контакт 1 (автоматичний термостат)? Автоматичне керування за температурою буде вимкнено.', c1_on_both: 'Обидва контакти активні: термостат керує Контактом 1, а старий програматор працює паралельно через Контакт 2.', c1_on_only: 'Активний тільки Блок 1: котел керується за датчиком температури та гістерезисом.', c1_off_c2: 'Блок 1 вимкнено. Керування здійснюється тільки старим програматором через Контакт 2.', both_off: 'Обидва блоки вимкнені: режим очікування, котел не запускається.', c2_on_title: 'Увімкнення Контакту 2', c2_off_title: 'Вимкнення Контакту 2', c2_on_msg: 'Підключити лінію старого програматора через Контакт 2?', c2_off_msg: 'Відключити лінію старого програматора (Контакт 2)?', c2_on_both: 'Обидва контакти активні: старий програматор працює паралельно з автоматичним термостатом.', c2_on_only: 'Активний тільки Блок 2: котел керується виключно зовнішнім програматором, автоматика в режимі очікування.', c2_off_c1: 'Контакт 2 вимкнено. Керування тільки за автоматикою Контакту 1.', power_tpl_error: 'Помилка шаблону інвертора', stats_title: 'Добова статистика роботи', prev_day: '◀ Вчора', today: 'Сьогодні', c1_runtime: 'Час роботи контакту #1', cycles: 'Циклів запуску', temp_range: 'Діапазон t°', no_data: 'Немає даних за цей день', boiler_info_title: 'Статус котла', boiler_info_text: 'Котел працює автономно за власною внутрішньою логікою нагріву. Контакти лише надають дозвіл на запуск опалення.', settings: 'НАЛАШТУВАННЯ', outdoor: 'Температура на вулиці', wind: 'Вітер на вулиці', rain: 'Опади на вулиці', humidity: 'ВОЛОГІСТЬ В КІМНАТІ', scheme: 'СХЕМА ПІДКЛЮЧЕННЯ', contact1: 'ТЕРМОСТАТ ХА<br><small>АВТОМАТИКА</small>', contact2: 'ПРОГРАМАТОР<br><small>ТАЙМЕР</small>', language: 'МОВА', locale: 'uk-UA', wind_unit: 'м/с', alert_hint: 'Аварійне повідомлення: натисніть для деталей', c1_badge: 'ХА', c2_badge: 'ТАЙМЕР', alert_unavailable: "Сутність контакту #{n} ({id}) має статус '{state}'. Перевірте живлення реле або мережу.", alert_state_missing: 'не знайдено', alert_mismatch: 'Немає зворотного зв\'язку від {id} після команди перемикання (таймаут {timeout}с). Стан не відповідає бажаному.', weather_sunny: 'Ясно', weather_clear: 'Ясно', weather_night: 'Ясно', weather_partlycloudy: 'Мінлива хмарність', weather_cloudy: 'Хмарно', weather_overcast: 'Похмуро', weather_rainy: 'Дощ', weather_pouring: 'Злива', weather_snowy: 'Сніг', weather_sleet: 'Сніг з дощем', weather_fog: 'Туман', weather_hail: 'Град', weather_thunder: 'Гроза', weather_windy: 'Вітряно', weather_dry: 'Без опадів', hysteresis: 'ШВИДКІ НАЛАШТУВАННЯ', labels: 'НАЗВИ ТА ПІДПИСИ', hysteresis_on: 'Гістерезіс увімкнення (дельта)', hysteresis_off: 'Гістерезіс вимкнення (дельта)', hyst_on_desc: 'Дельта зниження температури для вмикання котла', hyst_off_desc: 'Дельта підвищення температури для вимикання котла', temp_step: 'Крок зміни цільової температури', temp_step_desc: 'Крок кнопок +/− цільової температури під колом клімата', labels_hint: 'Введіть власний текст або залиште порожнім для стандартного. Вимикач поруч приховує або показує підпис.', reset_labels: 'Скинути всі тексти', relay_timeout: 'Час перевірки реле (сек)', relay_timeout_desc: 'Час очікування підтвердження фактичного перемикання реле', min_target: 'Мінімальна цільова температура', min_target_desc: 'Нижня межа, нижче якої не можна встановити цільову температуру', max_target: 'Максимальна цільова температура', max_target_desc: 'Верхня межа, вище якої не можна встановити цільову температуру', relay_warning: 'УВАГА: Стан реле не відповідає заданому!', programs_title: 'Опалювальні програми та розклад', eco_mode: 'Режим ЕКО', target_mode: 'Цільова', eco_temp: 'Еко температура', quick_eco: 'Швидкий режим ЕКО (таймер)', quick_eco_desc: 'Тимчасове зниження температури до ЕКО на вибраний час', add_program: '+ Додати програму', active_prog: 'Активна', use_prog: 'Використовувати цю програму', delete_prog: 'Видалити', all_comfort: 'Всі 24г Цільова', all_eco: 'Всі 24г Еко', day_night: 'День/Ніч', remaining: 'залишилось', off: 'Вимкнути', lbl_title: 'Заголовок картки', lbl_subtitle: 'Підзаголовок', lbl_outdoor: 'Температура на вулиці', lbl_wind: 'Вітер на вулиці', lbl_rain: 'Опади на вулиці', lbl_humidity: 'Вологість в кімнаті', lbl_scheme: 'Схема підключення', lbl_contact1: 'Контакт 1', lbl_contact2: 'Контакт 2'},
-  en: {outage_title: 'Power outage: boiler and pre-heat', st_on: 'On', st_off: 'Off', outage_control: 'Control the boiler by the outage schedule', outage_pre_off: 'Turn boiler off before, min', outage_resume: 'Resume if no outage after, min', preheat: 'Pre-heat before the outage', preheat_lead: 'Check the temperature before the outage, min', preheat_delta: 'Turn on if below the target by, °C', preheat_invalid: 'The pre-heat check must be earlier than the boiler turn-off', outage_no_entity: 'No outage time sensor selected. Pick it in the card editor: Control → Power outage and inverter.', save: 'Save', st_outage_on: 'Outage schedule control is on', st_outage_off: 'Outage schedule control is off', st_pre_outage: 'Boiler turned off before the outage', st_preheat_on: 'Pre-heat before the outage is on', st_preheat_off: 'Pre-heat before the outage is off', st_preheat_run: 'Pre-heat before the outage is running', st_check_at: 'check', render_error: 'Smart Heating card display error', power_grid: 'Powered by the grid', power_inverter: 'Powered by the inverter', power_off_at: 'Power goes off', power_off_short: 'Goes off', power_on_at: 'Power comes back', power_on_short: 'Back on', power_at: 'at', power_tomorrow: 'tomorrow', unit_min: 'min', unit_h: 'h', signal: 'Signal', alert_tip: 'Tip: check the relay power supply, the wireless signal quality, or restart the module.', got_it: 'Got it', cancel: 'Cancel', confirm: 'Confirm', unit_s: 's', label_hide: 'Hide label', label_show: 'Show label', history_empty: 'History is loading or not available', alert_title: 'Alarm: Block {n} (Contact {n})', alert_default: 'No connection or the relay failed to synchronise.', c1_on_title: 'Turn on Contact 1', c1_off_title: 'Turn off Contact 1', c1_on_msg: 'Turn on Contact 1 (automatic thermostat)? The boiler will follow the temperature and hysteresis.', c1_off_msg: 'Turn off Contact 1 (automatic thermostat)? Automatic temperature control will be disabled.', c1_on_both: 'Both contacts active: the thermostat drives Contact 1 and the old programmer runs in parallel through Contact 2.', c1_on_only: 'Only Block 1 active: the boiler follows the temperature sensor and hysteresis.', c1_off_c2: 'Block 1 off. Only the old programmer controls the boiler through Contact 2.', both_off: 'Both blocks off: standby, the boiler does not start.', c2_on_title: 'Turn on Contact 2', c2_off_title: 'Turn off Contact 2', c2_on_msg: 'Connect the old programmer line through Contact 2?', c2_off_msg: 'Disconnect the old programmer line (Contact 2)?', c2_on_both: 'Both contacts active: the old programmer runs in parallel with the automatic thermostat.', c2_on_only: 'Only Block 2 active: the boiler is controlled by the external programmer only, automation on standby.', c2_off_c1: 'Contact 2 off. Control by Contact 1 automation only.', power_tpl_error: 'Inverter template error', stats_title: 'Daily Heating Statistics', prev_day: '◀ Prev Day', today: 'Today', c1_runtime: 'Contact #1 Runtime', cycles: 'Heating Cycles', temp_range: 'Temp Range', no_data: 'No history recorded for this day', boiler_info_title: 'Boiler Status', boiler_info_text: 'The boiler operates autonomously according to its internal heating curve. The contacts only grant permission to heat.', settings: 'SETTINGS', outdoor: 'Outdoor temperature', wind: 'Wind outside', rain: 'Precipitation', humidity: 'ROOM HUMIDITY', scheme: 'CONNECTION SCHEME', contact1: 'HA THERMOSTAT<br><small>SMART AUTO</small>', contact2: 'PROGRAMMER<br><small>TIMER DIAL</small>', language: 'LANGUAGE', locale: 'en-GB', wind_unit: 'm/s', alert_hint: 'Alert message: tap for details', c1_badge: 'HA', c2_badge: 'TIMER', alert_unavailable: "Contact #{n} entity ({id}) reports state '{state}'. Check the relay power supply or network.", alert_state_missing: 'not found', alert_mismatch: 'No feedback from {id} after the switch command (timeout {timeout}s). The state does not match the desired one.', weather_sunny: 'Sunny', weather_clear: 'Clear', weather_night: 'Clear', weather_partlycloudy: 'Partly cloudy', weather_cloudy: 'Cloudy', weather_overcast: 'Overcast', weather_rainy: 'Rain', weather_pouring: 'Heavy rain', weather_snowy: 'Snow', weather_sleet: 'Sleet', weather_fog: 'Fog', weather_hail: 'Hail', weather_thunder: 'Thunderstorm', weather_windy: 'Windy', weather_dry: 'No rain', hysteresis: 'QUICK SETTINGS', labels: 'TEXTS & LABELS', hysteresis_on: 'Turn-on hysteresis (delta)', hysteresis_off: 'Turn-off hysteresis (delta)', hyst_on_desc: 'Drop below target temperature before firing boiler', hyst_off_desc: 'Rise above target temperature before stopping boiler', temp_step: 'Target temperature step', temp_step_desc: 'Step used by the +/− buttons under the climate dial', labels_hint: 'Enter custom text or leave empty for default. The switch next to each field shows or hides that label.', reset_labels: 'Reset all labels', relay_timeout: 'Relay verification timeout (s)', relay_timeout_desc: 'Seconds to wait for physical switch confirmation before warning', min_target: 'Minimum target temperature', min_target_desc: 'Lower bound the target temperature cannot go below', max_target: 'Maximum target temperature', max_target_desc: 'Upper bound the target temperature cannot go above', relay_warning: 'WARNING: Relay state mismatch detected!', programs_title: 'Heating Schedules & Programs', eco_mode: 'Eco Mode', target_mode: 'Target', eco_temp: 'Eco temperature', quick_eco: 'Quick Eco Timer', quick_eco_desc: 'Temporary Eco mode for selected duration before returning to normal', add_program: '+ Add Program', active_prog: 'Active', use_prog: 'Use this program', delete_prog: 'Delete', all_comfort: 'All 24h Target', all_eco: 'All 24h Eco', day_night: 'Day/Night', remaining: 'remaining', off: 'Turn off', lbl_title: 'Card title', lbl_subtitle: 'Subtitle', lbl_outdoor: 'Outdoor temperature', lbl_wind: 'Wind outside', lbl_rain: 'Precipitation', lbl_humidity: 'Room humidity', lbl_scheme: 'Connection scheme', lbl_contact1: 'Contact 1', lbl_contact2: 'Contact 2'}};
+  uk: {outage_title: 'Відключення світла: котел і прогрів', st_on: 'Увімкнено', st_off: 'Вимкнено', outage_control: 'Керувати котлом за графіком відключень', outage_pre_off: 'Вимкнути котел за, хв', outage_resume: 'Увімкнути, якщо відключення не сталося, через, хв', preheat: 'Прогрів перед відключенням', preheat_lead: 'Перевірити температуру за, хв до відключення', preheat_delta: 'Увімкнути, якщо нижче цільової на, °C', preheat_invalid: 'Перевірка прогріву має бути раніше, ніж вимкнення котла', outage_no_entity: 'Сенсор часу відключення не вибрано. Виберіть його в редакторі картки: Керування → Відключення світла та інвертор.', save: 'Зберегти', st_outage_on: 'Керування за графіком відключень увімкнено', st_outage_off: 'Керування за графіком відключень вимкнено', st_pre_outage: 'Котел вимкнено перед відключенням', st_preheat_on: 'Прогрів перед відключенням увімкнено', st_preheat_off: 'Прогрів перед відключенням вимкнено', st_preheat_run: 'Триває прогрів перед відключенням', st_check_at: 'перевірка', render_error: 'Помилка відображення картки Smart Heating', power_grid: 'Живлення від мережі', power_inverter: 'Живлення від інвертора', power_off_at: 'Світло вимкнуть', power_off_short: 'Вимкнуть', power_on_at: 'Світло увімкнуть', power_on_short: 'Увімкнуть', power_at: 'о', power_tomorrow: 'завтра', unit_min: 'хв', unit_h: 'год', signal: 'Сигнал', alert_tip: 'Порада: перевірте живлення реле, якість сигналу бездротової мережі або перезапустіть відповідний модуль.', got_it: 'Зрозуміло', cancel: 'Скасувати', confirm: 'Підтвердити', unit_s: 'с', label_hide: 'Приховати підпис', label_show: 'Показати підпис', history_empty: 'Дані історії завантажуються або відсутні', alert_title: 'Аварія: Блок {n} (Контакт {n})', alert_default: 'Немає зв’язку або сталася помилка синхронізації з реле.', c1_on_title: 'Увімкнення Контакту 1', c1_off_title: 'Вимкнення Контакту 1', c1_on_msg: 'Увімкнути Контакт 1 (автоматичний термостат)? Котел працюватиме за температурою та гістерезисом.', c1_off_msg: 'Вимкнути Контакт 1 (автоматичний термостат)? Автоматичне керування за температурою буде вимкнено.', c1_on_both: 'Обидва контакти активні: термостат керує Контактом 1, а старий програматор працює паралельно через Контакт 2.', c1_on_only: 'Активний тільки Блок 1: котел керується за датчиком температури та гістерезисом.', c1_off_c2: 'Блок 1 вимкнено. Керування здійснюється тільки старим програматором через Контакт 2.', both_off: 'Обидва блоки вимкнені: режим очікування, котел не запускається.', c2_on_title: 'Увімкнення Контакту 2', c2_off_title: 'Вимкнення Контакту 2', c2_on_msg: 'Підключити лінію старого програматора через Контакт 2?', c2_off_msg: 'Відключити лінію старого програматора (Контакт 2)?', c2_on_both: 'Обидва контакти активні: старий програматор працює паралельно з автоматичним термостатом.', c2_on_only: 'Активний тільки Блок 2: котел керується виключно зовнішнім програматором, автоматика в режимі очікування.', c2_off_c1: 'Контакт 2 вимкнено. Керування тільки за автоматикою Контакту 1.', power_tpl_error: 'Помилка шаблону інвертора', stats_title: 'Добова статистика роботи', prev_day: '◀ Вчора', today: 'Сьогодні', c1_runtime: 'Час роботи контакту #1', cycles: 'Циклів запуску', temp_range: 'Діапазон t°', no_data: 'Немає даних за цей день', boiler_info_title: 'Статус котла', boiler_info_text: 'Котел працює автономно за власною внутрішньою логікою нагріву. Контакти лише надають дозвіл на запуск опалення.', settings: 'НАЛАШТУВАННЯ', outdoor: 'Температура на вулиці', wind: 'Вітер на вулиці', rain: 'Опади на вулиці', humidity: 'ВОЛОГІСТЬ В КІМНАТІ', scheme: 'СХЕМА ПІДКЛЮЧЕННЯ', contact1: 'ТЕРМОСТАТ ХА<br><small>АВТОМАТИКА</small>', contact2: 'ПРОГРАМАТОР<br><small>ТАЙМЕР</small>', language: 'МОВА', locale: 'uk-UA', wind_unit: 'м/с', alert_hint: 'Аварійне повідомлення: натисніть для деталей', c1_badge: 'ХА', c2_badge: 'ТАЙМЕР', alert_unavailable: "Сутність контакту #{n} ({id}) має статус '{state}'. Перевірте живлення реле або мережу.", alert_state_missing: 'не знайдено', alert_mismatch: 'Немає зворотного зв\'язку від {id} після команди перемикання (таймаут {timeout}с). Стан не відповідає бажаному.', weather_sunny: 'Ясно', weather_clear: 'Ясно', weather_night: 'Ясно', weather_partlycloudy: 'Мінлива хмарність', weather_cloudy: 'Хмарно', weather_overcast: 'Похмуро', weather_rainy: 'Дощ', weather_pouring: 'Злива', weather_snowy: 'Сніг', weather_sleet: 'Сніг з дощем', weather_fog: 'Туман', weather_hail: 'Град', weather_thunder: 'Гроза', weather_windy: 'Вітряно', weather_dry: 'Без опадів', hysteresis: 'ШВИДКІ НАЛАШТУВАННЯ', labels: 'НАЗВИ ТА ПІДПИСИ', hysteresis_on: 'Гістерезіс увімкнення (дельта)', hysteresis_off: 'Гістерезіс вимкнення (дельта)', hyst_on_desc: 'Дельта зниження температури для вмикання котла', hyst_off_desc: 'Дельта підвищення температури для вимикання котла', temp_step: 'Крок зміни цільової температури', temp_step_desc: 'Крок кнопок +/− цільової температури під колом клімата', labels_hint: 'Введіть власний текст або залиште порожнім для стандартного. Вимикач поруч приховує або показує підпис.', reset_labels: 'Скинути всі тексти', relay_timeout: 'Час перевірки реле (сек)', relay_timeout_desc: 'Час очікування підтвердження фактичного перемикання реле', min_target: 'Мінімальна цільова температура', min_target_desc: 'Нижня межа, нижче якої не можна встановити цільову температуру', max_target: 'Максимальна цільова температура', max_target_desc: 'Верхня межа, вище якої не можна встановити цільову температуру', relay_warning: 'УВАГА: Стан реле не відповідає заданому!', programs_title: 'Опалювальні програми та розклад', eco_mode: 'Режим ЕКО', target_mode: 'Цільова', eco_temp: 'Еко температура', quick_eco: 'Швидкий режим ЕКО (таймер)', quick_eco_desc: 'Тимчасове зниження температури до ЕКО на вибраний час', add_program: '+ Додати програму', active_prog: 'Активна', use_prog: 'Використовувати цю програму', delete_prog: 'Видалити', all_comfort: 'Всі 24г Цільова', all_eco: 'Всі 24г Еко', day_night: 'День/Ніч', remaining: 'залишилось', off: 'Вимкнути', lbl_title: 'Заголовок картки', lbl_subtitle: 'Підзаголовок', lbl_outdoor: 'Температура на вулиці', lbl_wind: 'Вітер на вулиці', lbl_rain: 'Опади на вулиці', lbl_humidity: 'Вологість в кімнаті', lbl_scheme: 'Схема підключення', lbl_contact1: 'Контакт 1', lbl_contact2: 'Контакт 2', theme_section: 'ТЕМА', theme_sched: 'Змінювати тему за розкладом', theme_light_from: 'Світла тема з', theme_dark_from: 'Темна тема з', theme_sched_hint: 'Тема перемикається автоматично в указаний час. Ручне перемикання діє до наступної зміни за розкладом.'},
+  en: {outage_title: 'Power outage: boiler and pre-heat', st_on: 'On', st_off: 'Off', outage_control: 'Control the boiler by the outage schedule', outage_pre_off: 'Turn boiler off before, min', outage_resume: 'Resume if no outage after, min', preheat: 'Pre-heat before the outage', preheat_lead: 'Check the temperature before the outage, min', preheat_delta: 'Turn on if below the target by, °C', preheat_invalid: 'The pre-heat check must be earlier than the boiler turn-off', outage_no_entity: 'No outage time sensor selected. Pick it in the card editor: Control → Power outage and inverter.', save: 'Save', st_outage_on: 'Outage schedule control is on', st_outage_off: 'Outage schedule control is off', st_pre_outage: 'Boiler turned off before the outage', st_preheat_on: 'Pre-heat before the outage is on', st_preheat_off: 'Pre-heat before the outage is off', st_preheat_run: 'Pre-heat before the outage is running', st_check_at: 'check', render_error: 'Smart Heating card display error', power_grid: 'Powered by the grid', power_inverter: 'Powered by the inverter', power_off_at: 'Power goes off', power_off_short: 'Goes off', power_on_at: 'Power comes back', power_on_short: 'Back on', power_at: 'at', power_tomorrow: 'tomorrow', unit_min: 'min', unit_h: 'h', signal: 'Signal', alert_tip: 'Tip: check the relay power supply, the wireless signal quality, or restart the module.', got_it: 'Got it', cancel: 'Cancel', confirm: 'Confirm', unit_s: 's', label_hide: 'Hide label', label_show: 'Show label', history_empty: 'History is loading or not available', alert_title: 'Alarm: Block {n} (Contact {n})', alert_default: 'No connection or the relay failed to synchronise.', c1_on_title: 'Turn on Contact 1', c1_off_title: 'Turn off Contact 1', c1_on_msg: 'Turn on Contact 1 (automatic thermostat)? The boiler will follow the temperature and hysteresis.', c1_off_msg: 'Turn off Contact 1 (automatic thermostat)? Automatic temperature control will be disabled.', c1_on_both: 'Both contacts active: the thermostat drives Contact 1 and the old programmer runs in parallel through Contact 2.', c1_on_only: 'Only Block 1 active: the boiler follows the temperature sensor and hysteresis.', c1_off_c2: 'Block 1 off. Only the old programmer controls the boiler through Contact 2.', both_off: 'Both blocks off: standby, the boiler does not start.', c2_on_title: 'Turn on Contact 2', c2_off_title: 'Turn off Contact 2', c2_on_msg: 'Connect the old programmer line through Contact 2?', c2_off_msg: 'Disconnect the old programmer line (Contact 2)?', c2_on_both: 'Both contacts active: the old programmer runs in parallel with the automatic thermostat.', c2_on_only: 'Only Block 2 active: the boiler is controlled by the external programmer only, automation on standby.', c2_off_c1: 'Contact 2 off. Control by Contact 1 automation only.', power_tpl_error: 'Inverter template error', stats_title: 'Daily Heating Statistics', prev_day: '◀ Prev Day', today: 'Today', c1_runtime: 'Contact #1 Runtime', cycles: 'Heating Cycles', temp_range: 'Temp Range', no_data: 'No history recorded for this day', boiler_info_title: 'Boiler Status', boiler_info_text: 'The boiler operates autonomously according to its internal heating curve. The contacts only grant permission to heat.', settings: 'SETTINGS', outdoor: 'Outdoor temperature', wind: 'Wind outside', rain: 'Precipitation', humidity: 'ROOM HUMIDITY', scheme: 'CONNECTION SCHEME', contact1: 'HA THERMOSTAT<br><small>SMART AUTO</small>', contact2: 'PROGRAMMER<br><small>TIMER DIAL</small>', language: 'LANGUAGE', locale: 'en-GB', wind_unit: 'm/s', alert_hint: 'Alert message: tap for details', c1_badge: 'HA', c2_badge: 'TIMER', alert_unavailable: "Contact #{n} entity ({id}) reports state '{state}'. Check the relay power supply or network.", alert_state_missing: 'not found', alert_mismatch: 'No feedback from {id} after the switch command (timeout {timeout}s). The state does not match the desired one.', weather_sunny: 'Sunny', weather_clear: 'Clear', weather_night: 'Clear', weather_partlycloudy: 'Partly cloudy', weather_cloudy: 'Cloudy', weather_overcast: 'Overcast', weather_rainy: 'Rain', weather_pouring: 'Heavy rain', weather_snowy: 'Snow', weather_sleet: 'Sleet', weather_fog: 'Fog', weather_hail: 'Hail', weather_thunder: 'Thunderstorm', weather_windy: 'Windy', weather_dry: 'No rain', hysteresis: 'QUICK SETTINGS', labels: 'TEXTS & LABELS', hysteresis_on: 'Turn-on hysteresis (delta)', hysteresis_off: 'Turn-off hysteresis (delta)', hyst_on_desc: 'Drop below target temperature before firing boiler', hyst_off_desc: 'Rise above target temperature before stopping boiler', temp_step: 'Target temperature step', temp_step_desc: 'Step used by the +/− buttons under the climate dial', labels_hint: 'Enter custom text or leave empty for default. The switch next to each field shows or hides that label.', reset_labels: 'Reset all labels', relay_timeout: 'Relay verification timeout (s)', relay_timeout_desc: 'Seconds to wait for physical switch confirmation before warning', min_target: 'Minimum target temperature', min_target_desc: 'Lower bound the target temperature cannot go below', max_target: 'Maximum target temperature', max_target_desc: 'Upper bound the target temperature cannot go above', relay_warning: 'WARNING: Relay state mismatch detected!', programs_title: 'Heating Schedules & Programs', eco_mode: 'Eco Mode', target_mode: 'Target', eco_temp: 'Eco temperature', quick_eco: 'Quick Eco Timer', quick_eco_desc: 'Temporary Eco mode for selected duration before returning to normal', add_program: '+ Add Program', active_prog: 'Active', use_prog: 'Use this program', delete_prog: 'Delete', all_comfort: 'All 24h Target', all_eco: 'All 24h Eco', day_night: 'Day/Night', remaining: 'remaining', off: 'Turn off', lbl_title: 'Card title', lbl_subtitle: 'Subtitle', lbl_outdoor: 'Outdoor temperature', lbl_wind: 'Wind outside', lbl_rain: 'Precipitation', lbl_humidity: 'Room humidity', lbl_scheme: 'Connection scheme', lbl_contact1: 'Contact 1', lbl_contact2: 'Contact 2', theme_section: 'THEME', theme_sched: 'Change the theme on a schedule', theme_light_from: 'Light theme from', theme_dark_from: 'Dark theme from', theme_sched_hint: 'The theme switches automatically at these times. A manual switch lasts until the next scheduled change.'}};
 const SH_CLAMP = (value, min, max, fallback) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? Math.min(max, Math.max(min, parsed)) : fallback;
@@ -283,32 +287,34 @@ const SH_SET_STORE_JSON = (key, val) => {
 class SmartHeatingCard extends HTMLElement {
   static getConfigElement(){return document.createElement('smart-heating-card-beta-editor');}
   static getStubConfig(hass){const entity=Object.keys(hass?.states||{}).find(id=>id.startsWith('climate.'))||'';return {type:'custom:smart-heating-card-beta',entity,theme:'dark'};}
-  setConfig(config){if(!config||!config.entity)throw new Error('Smart Heating: вкажіть climate-ентіті / define a climate entity');this.config={...config};this._menuOpen=Boolean(this._menuOpen);this._visualContact1=this._visualContact1??Boolean(SH_READ_STORE('smart-heating-card-beta-visual-contact-1',true));this._visualContact2=this._visualContact2??Boolean(SH_READ_STORE('smart-heating-card-beta-visual-contact-2',false));this._menuTab=this._menuTab||'';if(!this.shadowRoot){this.attachShadow({mode:'open'});this.shadowRoot.addEventListener('click',e=>this._onScreenClick(e));this.shadowRoot.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest?.('.control,[data-scheme-toggle]')){e.preventDefault();e.target.click();}});}this.render();}
+  setConfig(config){if(!config||!config.entity)throw new Error('Smart Heating: вкажіть climate-ентіті / define a climate entity');this.config={...config};this._menuOpen=Boolean(this._menuOpen);this._syncMode();this._visualContact1=this._visualContact1??Boolean(SH_READ_STORE('smart-heating-card-beta-visual-contact-1',true));this._visualContact2=this._visualContact2??Boolean(SH_READ_STORE('smart-heating-card-beta-visual-contact-2',false));this._menuTab=this._menuTab||'';if(!this.shadowRoot){this.attachShadow({mode:'open'});this.shadowRoot.addEventListener('click',e=>this._onScreenClick(e));this.shadowRoot.addEventListener('change',e=>this._onScreenChange(e));this.shadowRoot.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest?.('.control,[data-scheme-toggle]')){e.preventDefault();e.target.click();}});}this.render();}
   /* Stage 3.11: a burst of hass updates (climate + switch + sensors) is drawn once per frame. */
   set hass(value){const previous=this._hass;this._hass=value;if(!this._shouldRender(previous,value))return;if(!this._hasRenderedOnce||typeof requestAnimationFrame!=='function'){this.render();return;}if(this._renderFrame)return;this._renderFrame=requestAnimationFrame(()=>{this._renderFrame=null;this.render();});}
   _flushRender(){if(this._renderFrame){cancelAnimationFrame(this._renderFrame);this._renderFrame=null;this.render();}}
-  /* Stage 3.1: write the DOM only when the markup changed; keep the parsed base stylesheet when only the content changed. */
+  /* 0.8.0 perf: the card subtree is patched in place (morph) instead of being rebuilt on every Home Assistant update.
+     Rebuilding re-rasterised every blur, glow and shadow and replaced the button under the finger, so taps were lost.
+     Static <style> blocks stay parsed; dialogs after the card are replaced only when their own markup changed.
+     Returns true when the dialogs were (re)created and need their listeners. */
   _setRootHtml(html){const root=this.shadowRoot;if(html===this._lastHtml&&root.firstChild)return false;
-    /* D6 perf: every <style> block before <ha-card> is static; keep them all parsed between hass updates. */
-    const at=html.indexOf('<ha-card');const pre=at>0?html.slice(0,at):'';const css=pre.startsWith('<style>')&&/<\/style>\s*$/.test(pre)?pre:'';const styleEl=root.firstElementChild;
-    if(this._lastHtml&&this._themeOnlySignature(this._lastHtml)===this._themeOnlySignature(html)){
-      const t=document.createElement('template');t.innerHTML=html.slice(css.length);const nextCard=t.content.querySelector('ha-card');const currentCard=root.querySelector('ha-card');
-      if(nextCard&&currentCard){currentCard.className=nextCard.className;currentCard.style.cssText=nextCard.style.cssText;const nextBg=nextCard.querySelector('.sh-bg'),currentBg=currentCard.querySelector('.sh-bg');if(nextBg&&currentBg)currentBg.style.cssText=nextBg.style.cssText;const nextToggle=nextCard.querySelector('[data-theme-toggle]');const currentToggle=currentCard.querySelector('[data-theme-toggle]');if(nextToggle&&currentToggle){for(const name of ['aria-label','title'])currentToggle.setAttribute(name,nextToggle.getAttribute(name));const nextSvg=nextToggle.querySelector('svg');const currentSvg=currentToggle.querySelector('svg');if(nextSvg&&currentSvg)currentSvg.innerHTML=nextSvg.innerHTML;}}
-      this._lastCss=css;this._lastHtml=html;return false;
-    }
-    if(css&&css===this._lastCss&&styleEl&&styleEl.tagName==='STYLE'&&styleEl.hasAttribute('data-sh-base')&&this._cssNodes>0&&root.childNodes.length>=this._cssNodes){while(root.childNodes.length>this._cssNodes)root.lastChild.remove();const t=document.createElement('template');t.innerHTML=html.slice(css.length);root.appendChild(t.content);}
-    else{root.innerHTML=html;root.firstElementChild?.setAttribute('data-sh-base','');this._cssNodes=[...root.childNodes].findIndex(n=>n.nodeName==='HA-CARD');}
-    this._lastCss=css;this._lastHtml=html;return true;}
-  _themeOnlySignature(html){
-    let normalized=html.replace(/(<ha-card class=")([^"]*)(" style=")([^"]*)(")/,(_all,a,classes,b,style,c)=>{
-      const classValue=classes.replace(/\bsh-theme-(?:dark|light)\b/,'sh-theme');let styleValue=style;
-      const keys=new Set([...Object.keys(SH_DESIGN_TOKENS.shared),...Object.keys(SH_DESIGN_TOKENS.dark),...Object.keys(SH_DESIGN_TOKENS.light)]);
-      for(const key of keys){const cssKey='--sh-'+key.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());const escaped=cssKey.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');styleValue=styleValue.replace(new RegExp('('+escaped+'):[^;]*','g'),'$1:<theme>');}
-      return a+classValue+b+styleValue+c;
-    });
-    normalized=normalized.replace(/(--bgimg:url\()data:image\/svg\+xml[^)]*(\))/,'$1<scene>$2');
-    normalized=normalized.replace(/<button\b[^>]*data-theme-toggle[^>]*>[\s\S]*?<\/button>/,'<button data-theme-toggle></button>');
-    return normalized;
+    const at=html.indexOf('<ha-card'),endTag=html.lastIndexOf('</ha-card>');
+    const css=at>0?html.slice(0,at):'';const cardHtml=at>=0&&endTag>at?html.slice(at,endTag+10):'';const rest=cardHtml?html.slice(endTag+10):'';
+    const card=root.querySelector('ha-card');
+    if(!cardHtml||!card||css!==this._lastCss||!root.firstElementChild?.hasAttribute('data-sh-base')){
+      root.innerHTML=html;root.firstElementChild?.setAttribute('data-sh-base','');
+      this._lastCss=css;this._lastCardHtml=cardHtml;this._lastRest=rest;this._lastHtml=html;this._scheduleLeftLayout();return true;}
+    if(cardHtml!==this._lastCardHtml){const t=document.createElement('template');t.innerHTML=cardHtml;const next=t.content.firstElementChild;if(next)this._morph(card,next);this._lastCardHtml=cardHtml;this._scheduleLeftLayout();}
+    let restChanged=false;
+    if(rest!==this._lastRest){while(card.nextSibling)card.nextSibling.remove();if(rest){const t=document.createElement('template');t.innerHTML=rest;root.appendChild(t.content);}this._lastRest=rest;restChanged=true;}
+    this._lastHtml=html;return restChanged;}
+  _morph(from,to){
+    if(from.nodeType!==to.nodeType||from.nodeName!==to.nodeName){from.replaceWith(to);return;}
+    if(from.nodeType!==1){if(from.nodeValue!==to.nodeValue)from.nodeValue=to.nodeValue;return;}
+    const fa=from.attributes,ta=to.attributes;
+    for(let i=fa.length-1;i>=0;i--){const a=fa[i];if(!to.hasAttribute(a.name))from.removeAttribute(a.name);}
+    for(let i=0;i<ta.length;i++){const a=ta[i];if(from.getAttribute(a.name)!==a.value)from.setAttribute(a.name,a.value);}
+    const fc=[...from.childNodes],tc=[...to.childNodes];
+    for(let i=0;i<tc.length;i++){if(i<fc.length)this._morph(fc[i],tc[i]);else from.appendChild(tc[i]);}
+    for(let i=tc.length;i<fc.length;i++)fc[i].remove();
   }
   _themeTokenMap(theme){return {...SH_DESIGN_TOKENS.shared,...SH_DESIGN_TOKENS[theme]};}
   _themeTokenVars(theme){return Object.entries(this._themeTokenMap(theme)).map(([key,value])=>'--sh-'+key.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())+':'+value).join(';')+';';}
@@ -370,11 +376,15 @@ class SmartHeatingCard extends HTMLElement {
       this._observer.observe(this);
     }catch(e){}
     try{if(typeof ResizeObserver==='function'){this._lbResize=new ResizeObserver(()=>{this._syncScale();this._scheduleLeftLayout();});this._lbResize.observe(this);}}catch(e){}
-    this._syncScale();this._syncLite();
+    try{if(typeof matchMedia==='function'&&!this._mq){this._mq=matchMedia('(max-width:780px), (orientation:portrait)');this._onMq=()=>{if(this._syncMode())this.render();};this._mq.addEventListener?.('change',this._onMq);}}catch(e){}
+    this._syncMode();this._syncScale();this._syncLite();
   }
   /* D6: the landscape layout is drawn on a fixed 1280 px design canvas and scaled to the card width,
      so the editor preview and the dashboard show identical proportions, text sizes and positions. */
-  _syncScale(){const w=this.getBoundingClientRect?.().width||0;if(!w)return;const k=Math.round(w/SH_CANVAS_W*10000)/10000;if(k===this._shK)return;this._shK=k;this.style.setProperty('--sh-k',String(k));}
+  _syncScale(){const w=this.getBoundingClientRect?.().width||0;if(!w)return;const k=Math.round(w/SH_CANVAS_W*10000)/10000;if(k!==this._shK){this._shK=k;this.style.setProperty('--sh-k',String(k));}const mk=Math.round(w/SH_MOBILE_W*10000)/10000;if(mk!==this._shMK){this._shMK=mk;this.style.setProperty('--sh-mk',String(mk));}}
+  /* 0.8.0: phone layout. `layout: mobile | wide | auto` (auto = narrow or portrait screen). Returns true when the mode changed. */
+  _wantMobile(){const l=String(this.config?.layout||'auto').toLowerCase();if(l==='mobile')return true;if(l==='wide'||l==='desktop')return false;try{return typeof matchMedia==='function'&&matchMedia('(max-width:780px), (orientation:portrait)').matches;}catch(e){return false;}}
+  _syncMode(){const m=this._wantMobile();this.classList.toggle('sh-m',m);if(m===this._mobile)return false;this._mobile=m;this._lbPaths={};this._rbPaths={};this._lbMeta={};return true;}
   /* D6: inside the card editor preview the heavy effects (blur, glow animations, transitions) are switched off. */
   set preview(v){this._preview=Boolean(v);this._syncLite();}
   get preview(){return Boolean(this._preview);}
@@ -391,6 +401,7 @@ class SmartHeatingCard extends HTMLElement {
     }
     if(this._observer){this._observer.disconnect();this._observer=null;}
     if(this._lbResize){this._lbResize.disconnect();this._lbResize=null;}
+    if(this._mq&&this._onMq){this._mq.removeEventListener?.('change',this._onMq);this._mq=null;this._onMq=null;}
     if(this._lbFrame&&typeof cancelAnimationFrame==='function'){cancelAnimationFrame(this._lbFrame);this._lbFrame=null;}
   }
   getCardSize(){return 9;}
@@ -400,7 +411,15 @@ class SmartHeatingCard extends HTMLElement {
      (a Zigbee relay or sensor also reports linkquality, voltage etc. without a visible change). */
   _shownFields(id){if(id===this.config?.weather)return ['temperature','wind_speed','wind_speed_unit','precipitation'];if(id===this.config?.wind)return ['unit_of_measurement'];if(id===this.config?.signal_entity||id===this._signalAuto?.id)return ['unit_of_measurement'];return [];}
   _shouldRender(previous,next){if(!previous||!next||!this.config)return true;const climate=this.config.entity;return this._watchedEntities().some(id=>{const a=previous.states?.[id],b=next.states?.[id];if(a===b)return false;if(id===climate||!a||!b)return true;if(a.state!==b.state)return true;return this._shownFields(id).some(k=>a.attributes?.[k]!==b.attributes?.[k]);});}
-  _tickClock(){if(!this.shadowRoot||(typeof document!=='undefined'&&document.hidden))return;const lang=this._language(),locale=SH_DICT[lang]?.locale||'uk-UA',now=new Date();const date=this.shadowRoot.querySelector('.clock .date'),time=this.shadowRoot.querySelector('.clock-time');if(date)date.textContent=now.toLocaleDateString(locale,{weekday:'short',day:'2-digit',month:'long',year:'numeric'}).toUpperCase();if(time)time.textContent=now.toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit'});const rt=this.shadowRoot.querySelector('.rb-time'),rd=this.shadowRoot.querySelector('.rb-date');if(rt)rt.textContent=this._rbTime(locale,now);if(rd)rd.textContent=this._rbDate(locale,now);}
+  /* 0.8.0: theme schedule (settings → Theme). Stored per browser like the manual theme switch. */
+  _themeSched(){const v=SH_GET_STORE_JSON(SH_THEME_SCHED_KEY);const ok=t=>/^\d{2}:\d{2}$/.test(String(t||''));return {enabled:v.enabled===true,light:ok(v.light)?v.light:'07:00',dark:ok(v.dark)?v.dark:'20:00'};}
+  _saveThemeSched(patch){const next={...this._themeSched(),...patch};SH_SET_STORE_JSON(SH_THEME_SCHED_KEY,next);return next;}
+  _scheduledTheme(sched,now=new Date()){const mm=t=>{const [h,m]=String(t).split(':').map(Number);return h*60+m;};const L=mm(sched.light),D=mm(sched.dark),m=now.getHours()*60+now.getMinutes();if(L===D)return null;return (L<D?(m>=L&&m<D):(m>=L||m<D))?'light':'dark';}
+  _currentTheme(){const saved=SH_READ_STORE(SH_THEME_KEY);return saved==='dark'||saved==='light'?saved:(this.config?.theme==='light'?'light':'dark');}
+  _setTheme(next,notify){SH_WRITE_STORE(SH_THEME_KEY,next);this.config={...this.config,theme:next};this._applyThemeToCard(next);if(notify)this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:this.config},bubbles:true,composed:true}));}
+  /* A manual switch is kept until the schedule reaches its next change time. */
+  _applyThemeSchedule(force){const sched=this._themeSched();if(!sched.enabled){this._schedPeriod=null;return;}const want=this._scheduledTheme(sched);if(!want)return;if(!force&&want===this._schedPeriod)return;this._schedPeriod=want;if(this._currentTheme()!==want)this._setTheme(want,false);}
+  _tickClock(){this._applyThemeSchedule(false);if(!this.shadowRoot||(typeof document!=='undefined'&&document.hidden))return;const lang=this._language(),locale=SH_DICT[lang]?.locale||'uk-UA',now=new Date();const date=this.shadowRoot.querySelector('.clock .date'),time=this.shadowRoot.querySelector('.clock-time');if(date)date.textContent=now.toLocaleDateString(locale,{weekday:'short',day:'2-digit',month:'long',year:'numeric'}).toUpperCase();if(time)time.textContent=now.toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit'});const rt=this.shadowRoot.querySelector('.rb-time'),rd=this.shadowRoot.querySelector('.rb-date');if(rt)rt.textContent=this._rbTime(locale,now);if(rd)rd.textContent=this._rbDate(locale,now);}
   _language(){const saved=SH_READ_STORE(SH_LANG_KEY);if(saved)return saved;
     if(this.config?.language)return this.config.language;
     const hl=this._hass?.locale?.language||this._hass?.language;
@@ -558,7 +577,10 @@ class SmartHeatingCard extends HTMLElement {
 <i style="${signalInfo.bars >= 2 ? `background:${signalInfo.color};box-shadow:0 0 5px ${signalInfo.color}88;opacity:1` : 'opacity:0.25;background:#64748b;box-shadow:none'}"></i>
 <i style="${signalInfo.bars >= 3 ? `background:${signalInfo.color};box-shadow:0 0 5px ${signalInfo.color}88;opacity:1` : 'opacity:0.25;background:#64748b;box-shadow:none'}"></i>
 <i style="${signalInfo.bars >= 4 ? `background:${signalInfo.color};box-shadow:0 0 5px ${signalInfo.color}88;opacity:1` : 'opacity:0.25;background:#64748b;box-shadow:none'}"></i>
-</span></div><div class="line"></div></div>${(activeProgId || ecoTimerActive) ? `<div class="program-pill" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:5px;background:#0f181eb8;border:1px solid ${currentSlotIsEco ? '#10b981' : 'var(--orange)'};border-radius:12px;padding:2px 8px;font-size:10px;color:#e2e8f0;backdrop-filter:blur(6px);z-index:10;box-shadow:0 2px 6px #000a"><span style="width:6px;height:6px;border-radius:50%;background:${currentSlotIsEco ? '#10b981' : 'var(--orange)'};box-shadow:0 0 6px ${currentSlotIsEco ? '#10b981' : 'var(--orange)'}"></span><b>${ecoTimerActive ? 'ECO' : activeProgId}</b> <span style="color:#94a3b8;font-size:9px">${currentSlotIsEco ? ('ECO ' + ecoTemp + '°C') : ('TARGET ' + targetStr + '°C')}</span></div>` : ''}`;
+</span></div><div class="line"></div></div>${this._renderProgramPill(view)}`;
+  }
+  _renderProgramPill(view){const {activeProgId,ecoTimerActive,currentSlotIsEco,ecoTemp,targetStr}=view;
+    return `${(activeProgId || ecoTimerActive) ? `<div class="program-pill" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:5px;background:#0f181eb8;border:1px solid ${currentSlotIsEco ? '#10b981' : 'var(--orange)'};border-radius:12px;padding:2px 8px;font-size:10px;color:#e2e8f0;backdrop-filter:blur(6px);z-index:10;box-shadow:0 2px 6px #000a"><span style="width:6px;height:6px;border-radius:50%;background:${currentSlotIsEco ? '#10b981' : 'var(--orange)'};box-shadow:0 0 6px ${currentSlotIsEco ? '#10b981' : 'var(--orange)'}"></span><b>${ecoTimerActive ? 'ECO' : activeProgId}</b> <span style="color:#94a3b8;font-size:9px">${currentSlotIsEco ? ('ECO ' + ecoTemp + '°C') : ('TARGET ' + targetStr + '°C')}</span></div>` : ''}`;
   }
   /* D4: the weather metrics now live in the left column (_renderLeftColumn); the empty rail keeps the grid columns. */
   _renderWeatherRail(view) {
@@ -566,12 +588,13 @@ class SmartHeatingCard extends HTMLElement {
   }
   _lbNum(key){const v=Number(this.config?.[key]);return Number.isFinite(v)?v:(Number.isFinite(Number(SH_DEFAULTS[key]))?Number(SH_DEFAULTS[key]):0);}
   /* D4: five glass blocks on the left. Their right edge is a concentric arc around the dial (see _layoutLeft). */
-  _renderLeftColumn(view) {
+  _renderLeftColumn(view,keys,extra) {
     const {powerIcon,outdoorVisible,outdoor,isLabelOn,getLabel,tr,windVisible,wind,rainVisible,rain,rainIcon,outageStatus}=view;
     const c=this.config||{},N=k=>this._lbNum(k),cl=(k,lo,hi)=>SH_CLAMP(N(k),lo,hi,SH_DEFAULTS[k]);
     const paths=this._lbPaths||{};
     const block=(key,visible,inner)=>{const d=paths[key];const pv=`--lb-h:${cl('lb_'+key+'_h',20,400)};--lb-x:${N('lb_'+key+'_x')};--lb-y:${N('lb_'+key+'_y')};--lb-s:${SH_CLAMP(N('lb_'+key+'_s'),.25,4,1)};--lb-ts:${SH_CLAMP(N('lb_'+key+'_ts'),.3,3,1)};--lb-vs:${SH_CLAMP(N('lb_'+key+'_vs'),.3,3,1)}`;
-      return `<div class="lb lb-${key}${d?' lb-shaped':''}" data-lb="${key}" style="${pv}${visible?'':';display:none'}"><div class="lb-glass"${d?` style="clip-path:path('${d}')"`:''}></div><svg class="lb-edge" aria-hidden="true"><defs><linearGradient id="lbs-${key}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" class="lb-s0"/><stop offset="1" class="lb-s1"/></linearGradient><filter id="lbb-${key}" x="-.15" y="-.3" width="1.3" height="1.6"><feGaussianBlur stdDeviation="4.5"/></filter><mask id="lbm-${key}" maskUnits="userSpaceOnUse" x="-60" y="-60" width="900" height="600"><rect x="-60" y="-60" width="900" height="600" fill="#fff"/><path class="lb-p" d="${d||''}" fill="#000"/></mask></defs><path class="lb-p lb-sh" d="${d||''}" filter="url(#lbb-${key})" mask="url(#lbm-${key})" transform="translate(0 3)"/><path class="lb-p lb-line" d="${d||''}" stroke="url(#lbs-${key})"/></svg><div class="lb-in">${inner}</div></div>`;};
+      if(keys&&!keys.includes(key))return '';const meta=(this._lbMeta||{})['l'+key]||'';
+      return `<div class="lb lb-${key}${d?' lb-shaped':''}" data-lb="${key}" style="${pv}${meta}${visible?'':';display:none'}"><div class="lb-glass"${d?` style="clip-path:path('${d}')"`:''}></div><svg class="lb-edge" aria-hidden="true"><defs><linearGradient id="lbs-${key}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" class="lb-s0"/><stop offset="1" class="lb-s1"/></linearGradient><filter id="lbb-${key}" x="-.15" y="-.3" width="1.3" height="1.6"><feGaussianBlur stdDeviation="4.5"/></filter><mask id="lbm-${key}" maskUnits="userSpaceOnUse" x="-60" y="-60" width="900" height="600"><rect x="-60" y="-60" width="900" height="600" fill="#fff"/><path class="lb-p" d="${d||''}" fill="#000"/></mask></defs><path class="lb-p lb-sh" d="${d||''}" filter="url(#lbb-${key})" mask="url(#lbm-${key})" transform="translate(0 3)"/><path class="lb-p lb-line" d="${d||''}" stroke="url(#lbs-${key})"/></svg><div class="lb-in">${inner}</div></div>`;};
     const flame=`<svg class="lb-flame" viewBox="0 0 64 80" aria-hidden="true"><defs><linearGradient id="lbf-o" x1=".2" y1="1" x2=".6" y2="0"><stop offset="0" stop-color="#e8381a"/><stop offset=".45" stop-color="#ff6a1a"/><stop offset=".8" stop-color="#ff9a22"/><stop offset="1" stop-color="#ffc24a"/></linearGradient><linearGradient id="lbf-i" x1=".5" y1="1" x2=".5" y2="0"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff9b2e"/></linearGradient></defs><path fill="url(#lbf-o)" d="M33 2C35 15 46 21 52 33c6 11 6 25-2 35-5 7-12 10-18 10-11 0-22-6-26-18-4-11 0-22 6-30 1 5 3 9 7 11-1-10 2-18 8-24 5-5 8-10 8-15Z"/><path fill="url(#lbf-i)" d="M32 74c-7 0-13-5-13-13 0-7 4-11 8-16 1 4 3 6 6 7-1-6 1-11 5-15 1 6 4 9 7 13 3 4 4 8 2 13-2 7-8 11-15 11Z"/><path fill="#2a1408" opacity=".55" d="M32 70c-4 0-7-3-7-8 0-4 2-7 5-10 0 3 2 5 4 5-1-4 1-7 3-9 1 4 3 6 4 9 1 3 1 6-1 9-2 3-5 4-8 4Z"/></svg>`;
     const heat=`<div class="lb-tile">${flame}</div><div class="lb-brand"><b style="${isLabelOn('title')?'':'visibility:hidden'}">${this.safe(getLabel('title',c.title||'HEAT'))}</b><small style="${isLabelOn('subtitle')?'':'visibility:hidden'}">${this.safe(getLabel('subtitle','GAS BOILER'))}</small></div>${powerIcon?`<div class="lb-power">${powerIcon}</div>`:''}`;
     const metric=(key,icon,label,value)=>`<div class="lb-well">${icon}</div><div class="lb-txt"><label style="${isLabelOn(key)?'':'visibility:hidden'}">${this.safe(getLabel(key,tr(key)))}</label><strong>${value}</strong></div>`;
@@ -583,7 +606,7 @@ class SmartHeatingCard extends HTMLElement {
     const windVal=wind==='—'?SH_DOTS:this.safe(wind);
     const rainVal=rain==='—'?SH_DOTS:this.safe(rain);
     const colVars=`--left-x:${N('left_x')};--left-y:${N('left_y')};--left-s:${SH_CLAMP(N('left_s'),.25,4,1)};--lb-w:${cl('lb_width',10,48)};--lb-hh:${cl('lb_height',20,100)};--lb-sp:${cl('lb_spacing',0,8)};--lb-r:${cl('lb_radius',0,6)}`;
-    return `<div class="lb-col" style="${colVars}">`
+    return `<div class="lb-col${extra?' '+extra:''}" style="${colVars}">`
       +block('heat',c.heat_visible!==false,heat)
       +block('outdoor',outdoorVisible,metric('outdoor',tIcon,'outdoor',outdoorVal))
       +block('wind',windVisible,metric('wind',wIcon,'wind',windVal))
@@ -594,7 +617,7 @@ class SmartHeatingCard extends HTMLElement {
   _scheduleLeftLayout(){if(typeof requestAnimationFrame!=='function'||this._lbFrame)return;this._lbFrame=requestAnimationFrame(()=>{this._lbFrame=null;try{this._layoutLeft();}catch(err){console.warn('Smart Heating card: left layout',err);}try{this._layoutRight();}catch(err){console.warn('Smart Heating card: right layout',err);}});}
   /* Shapes every left block: rounded left corners, right edge = arc concentric with the dial bezel plus a gap. */
   _layoutLeft(){
-    const root=this.shadowRoot;if(!root)return;
+    const root=this.shadowRoot;if(!root||this._mobile)return;
     const col=root.querySelector('.lb-col');const bez=root.querySelector('.dial.rd .rd-bezel')||root.querySelector('.dial');const dev=root.querySelector('.device');
     if(!col||!bez||!dev)return;
     const br=bez.getBoundingClientRect(),dr=dev.getBoundingClientRect();if(!br.width||!dr.width)return;
@@ -611,9 +634,10 @@ class SmartHeatingCard extends HTMLElement {
       for(let y=q+2;y<h-q;y+=2)d+=`L${P(f(y))} ${P(y)}`;
       d+=`L${P(f(h-q))} ${P(h-q)}C${P(f(h-K*q))} ${P(h-K*q)} ${P(bx-K*q)} ${P(h)} ${P(bx-q)} ${P(h)}H${P(q)}A${P(q)} ${P(q)} 0 0 1 0 ${P(h-q)}V${P(q)}A${P(q)} ${P(q)} 0 0 1 ${P(q)} 0Z`;
       paths[key]=d;
-      let minX=w;for(let y=0;y<=h;y+=Math.max(1,h/24))minX=Math.min(minX,f(y));el.style.setProperty('--lb-cut',P(Math.max(0,w-minX))+'px');
-      const glass=el.querySelector('.lb-glass');if(glass)glass.style.clipPath=`path('${d}')`;
-      el.querySelectorAll('.lb-edge .lb-p').forEach(p=>p.setAttribute('d',d));el.classList.add('lb-shaped');
+      let minX=w;for(let y=0;y<=h;y+=Math.max(1,h/24))minX=Math.min(minX,f(y));const cut=P(Math.max(0,w-minX))+'px';
+      const meta=this._lbMeta||(this._lbMeta={});meta['l'+key]=';--lb-cut:'+cut;if(el.style.getPropertyValue('--lb-cut')!==cut)el.style.setProperty('--lb-cut',cut);
+      const glass=el.querySelector('.lb-glass');if(glass&&glass.style.clipPath!==`path("${d}")`)glass.style.clipPath=`path('${d}')`;
+      el.querySelectorAll('.lb-edge .lb-p').forEach(p=>{if(p.getAttribute('d')!==d)p.setAttribute('d',d);});el.classList.add('lb-shaped');
     });
   }
   _renderClimateDial(view) {
@@ -627,13 +651,14 @@ class SmartHeatingCard extends HTMLElement {
   _rbTime(locale,now){return now.toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit'});}
   _rbDate(locale,now){const t=now.toLocaleDateString(locale,{weekday:'short',day:'numeric',month:'long',year:'numeric'});return t.charAt(0).toUpperCase()+t.slice(1);}
   /* D5: four glass blocks on the right. Their left edge is a concentric arc around the dial (see _layoutRight). */
-  _renderRightColumn(view) {
+  _renderRightColumn(view,keys,extra) {
     const {signalInfo,humidityVisible,humidity,isLabelOn,getLabel,tr,hasAnyContact,hasContact1,hasContact2,contact1On,contact2On,alert1,alert2}=view;
     const c=this.config||{},N=k=>this._lbNum(k),cl=(k,lo,hi)=>SH_CLAMP(N(k),lo,hi,SH_DEFAULTS[k]);
     const paths=this._rbPaths||{};
     const lang=this._language(),locale=SH_DICT[lang]?.locale||'uk-UA',now=new Date();
     const block=(key,visible,inner,pre)=>{const d=paths[key];const px=pre||'rb_'+key;const pv=`--lb-h:${cl('rb_'+key+'_h',20,400)};--lb-x:${N(px+'_x')};--lb-y:${N(px+'_y')};--lb-s:${SH_CLAMP(N(px+'_s'),.25,4,1)};--lb-ts:${SH_CLAMP(N('rb_'+key+'_ts'),.3,3,1)};--lb-vs:${SH_CLAMP(N('rb_'+key+'_vs'),.3,3,1)}`;
-      return `<div class="lb rb rb-${key}${d?' lb-shaped':''}" data-rb="${key}" style="${pv}${visible?'':';display:none'}"><div class="lb-glass"${d?` style="clip-path:path('${d}')"`:''}></div><svg class="lb-edge" aria-hidden="true"><defs><linearGradient id="rbs-${key}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" class="lb-s0"/><stop offset="1" class="lb-s1"/></linearGradient><filter id="rbb-${key}" x="-.15" y="-.3" width="1.3" height="1.6"><feGaussianBlur stdDeviation="4.5"/></filter><mask id="rbm-${key}" maskUnits="userSpaceOnUse" x="-60" y="-60" width="900" height="600"><rect x="-60" y="-60" width="900" height="600" fill="#fff"/><path class="lb-p" d="${d||''}" fill="#000"/></mask></defs><path class="lb-p lb-sh" d="${d||''}" filter="url(#rbb-${key})" mask="url(#rbm-${key})" transform="translate(0 3)"/><path class="lb-p lb-line" d="${d||''}" stroke="url(#rbs-${key})"/></svg><div class="lb-in">${inner}</div></div>`;};
+      if(keys&&!keys.includes(key))return '';const meta=(this._lbMeta||{})['r'+key]||'';
+      return `<div class="lb rb rb-${key}${d?' lb-shaped':''}" data-rb="${key}" style="${pv}${meta}${visible?'':';display:none'}"><div class="lb-glass"${d?` style="clip-path:path('${d}')"`:''}></div><svg class="lb-edge" aria-hidden="true"><defs><linearGradient id="rbs-${key}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" class="lb-s0"/><stop offset="1" class="lb-s1"/></linearGradient><filter id="rbb-${key}" x="-.15" y="-.3" width="1.3" height="1.6"><feGaussianBlur stdDeviation="4.5"/></filter><mask id="rbm-${key}" maskUnits="userSpaceOnUse" x="-60" y="-60" width="900" height="600"><rect x="-60" y="-60" width="900" height="600" fill="#fff"/><path class="lb-p" d="${d||''}" fill="#000"/></mask></defs><path class="lb-p lb-sh" d="${d||''}" filter="url(#rbb-${key})" mask="url(#rbm-${key})" transform="translate(0 3)"/><path class="lb-p lb-line" d="${d||''}" stroke="url(#rbs-${key})"/></svg><div class="lb-in">${inner}</div></div>`;};
     const bars=[1,2,3,4].map(n=>`<i class="${signalInfo.bars>=n?'on':''}" style="${signalInfo.bars>=n?`--sig:${signalInfo.color}`:''}"></i>`).join('');
     const clock=`<div class="rb-clock-row"><strong class="rb-time">${this.safe(this._rbTime(locale,now))}</strong><span class="rb-signal" title="${this.safe(signalInfo.title||'')}" style="${c.rb_signal_visible===false?'display:none':''}">${bars}</span></div><span class="rb-date" style="${c.rb_date_visible===false?'display:none':''}">${this.safe(this._rbDate(locale,now))}</span>`;
     const hs=String(humidity),hInt=hs.split('.')[0],hDec=hs.includes('.')?'.'+hs.split('.')[1]:'';
@@ -644,7 +669,7 @@ class SmartHeatingCard extends HTMLElement {
     const contact=(n,has,on,alert,icon)=>has?`<div class="rb-contact scheme-card ${on?'active':''}" data-scheme-toggle="${n}" role="button" tabindex="0"><span class="rb-ring">${icon}${alert?`<button class="scheme-alert-btn rb-alert" data-alert-contact="${n}" title="${this.safe(tr('alert_hint'))}">!</button>`:''}</span><span class="rb-clabel scheme-label" style="${isLabelOn('contact'+n)?'':'visibility:hidden'}">${getLabel('contact'+n,tr('contact'+n))}</span></div>`:'';
     const scheme=`<div class="rb-scheme-title scheme-title" style="${isLabelOn('scheme')?'':'visibility:hidden'}">${this.safe(getLabel('scheme',tr('scheme')))}</div><div class="rb-contacts${hasContact1&&hasContact2?'':' rb-single'}">${contact(1,hasContact1,contact1On,alert1,icon1)}${contact(2,hasContact2,contact2On,alert2,icon2)}</div>`;
     const colVars=`--right-x:${N('right_x')};--right-y:${N('right_y')};--right-s:${SH_CLAMP(N('right_s'),.25,4,1)};--rb-w:${cl('rb_width',10,48)};--rb-hh:${cl('rb_height',20,100)};--rb-sp:${cl('rb_spacing',0,8)};--lb-r:${cl('rb_radius',0,6)}`;
-    return `<div class="rb-col" style="${colVars}">`
+    return `<div class="rb-col${extra?' '+extra:''}" style="${colVars}">`
       +block('clock',c.clock_visible!==false,clock)
       +block('humidity',humidityVisible,hum,'humidity')
       +block('scheme',c.scheme_visible!==false&&hasAnyContact,scheme,'scheme')
@@ -653,7 +678,7 @@ class SmartHeatingCard extends HTMLElement {
   }
   /* Shapes every right block: rounded right corners, left edge = arc concentric with the dial bezel plus a gap. */
   _layoutRight(){
-    const root=this.shadowRoot;if(!root)return;
+    const root=this.shadowRoot;if(!root||this._mobile)return;
     const col=root.querySelector('.rb-col');const bez=root.querySelector('.dial.rd .rd-bezel')||root.querySelector('.dial');const dev=root.querySelector('.device');
     if(!col||!bez||!dev)return;
     const br=bez.getBoundingClientRect(),dr=dev.getBoundingClientRect();if(!br.width||!dr.width)return;
@@ -670,9 +695,10 @@ class SmartHeatingCard extends HTMLElement {
       for(let y=h-q-2;y>q;y-=2)d+=`L${P(f(y))} ${P(y)}`;
       d+=`L${P(f(q))} ${P(q)}C${P(f(K*q))} ${P(K*q)} ${P(tx+K*q)} 0 ${P(tx+q)} 0Z`;
       paths[key]=d;
-      el.style.setProperty('--rb-inset',P(f(h/2))+'px');let maxX=0;for(let y=0;y<=h;y+=Math.max(1,h/24))maxX=Math.max(maxX,f(y));el.style.setProperty('--rb-cut',P(maxX)+'px');
-      const glass=el.querySelector('.lb-glass');if(glass)glass.style.clipPath=`path('${d}')`;
-      el.querySelectorAll('.lb-edge .lb-p').forEach(p=>p.setAttribute('d',d));el.classList.add('lb-shaped');
+      const inset=P(f(h/2))+'px';let maxX=0;for(let y=0;y<=h;y+=Math.max(1,h/24))maxX=Math.max(maxX,f(y));const cut=P(maxX)+'px';
+      const meta=this._lbMeta||(this._lbMeta={});meta['r'+key]=';--rb-inset:'+inset+';--rb-cut:'+cut;if(el.style.getPropertyValue('--rb-inset')!==inset)el.style.setProperty('--rb-inset',inset);if(el.style.getPropertyValue('--rb-cut')!==cut)el.style.setProperty('--rb-cut',cut);
+      const glass=el.querySelector('.lb-glass');if(glass&&glass.style.clipPath!==`path("${d}")`)glass.style.clipPath=`path('${d}')`;
+      el.querySelectorAll('.lb-edge .lb-p').forEach(p=>{if(p.getAttribute('d')!==d)p.setAttribute('d',d);});el.classList.add('lb-shaped');
     });
   }
   _renderBottomRail(view) {
@@ -690,6 +716,7 @@ class SmartHeatingCard extends HTMLElement {
   }
   _renderShell(view,cardStyle) {
     const {enabled,themeClass,outageStatus}=view;
+    if(this._mobile)return `<ha-card class="${enabled?'is-enabled':'is-disabled'} ${themeClass} sh-mobile" style="${cardStyle}">${this._renderBackground(themeClass)}<div class="device shm"><div class="shm-row shm-top">${this._renderLeftColumn(view,['heat'],'shm-c')}${this._renderRightColumn(view,['clock'],'shm-c')}</div><div class="shm-dial">${this._renderProgramPill(view)}${this._renderClimateDial(view)}</div><div class="shm-row shm-cols">${this._renderLeftColumn(view,['outdoor','wind','rain','status'],'shm-c')}${this._renderRightColumn(view,['humidity','scheme','extra'],'shm-c')}</div>${this._renderBottomRail(view)}</div></ha-card>`;
     return `<ha-card class="${enabled?'is-enabled':'is-disabled'} ${themeClass}" style="${cardStyle}">${this._renderBackground(themeClass)}<div class="device"><section class="screen">${this._renderHeader(view)}<div class="screen-grid">${this._renderWeatherRail(view)}${this._renderClimateDial(view)}${this._renderConnectionRail(view)}</div></section>${this._renderLeftColumn(view)}${this._renderRightColumn(view)}${this._renderBottomRail(view)}</div></ha-card>`;
   }
   _render(){
@@ -707,7 +734,7 @@ class SmartHeatingCard extends HTMLElement {
     const designTokenVars=this._themeTokenVars(resolvedTheme);
     const c=this.state(this.config.entity),a=c?.attributes||{};
     const room=a.current_temperature??'—',target=a.temperature??'—';const humidityRaw=this.attr('humidity',a.humidity??'—');const humidityNum=Number(humidityRaw);const humidity=Number.isFinite(humidityNum)?String(Math.round(humidityNum)):humidityRaw;const humidityVisible=this.config.humidity_visible!==false;const roomStr=String(room),[roomInt,roomDec]=roomStr.split('.');
-    const oneDecimal=(v)=>{const n=Number(v);return Number.isFinite(n)?n.toFixed(1):v};const targetStr=String(oneDecimal(target)),[targetInt,targetDec]=targetStr.split('.');const screenRatio=SH_CLAMP(this.config.screen_aspect_ratio,1.2,2.5,SH_DEFAULTS.screen_aspect_ratio),cardRatio=screenRatio;
+    const shownTarget=this._pendingBase(Number(target))??target;const oneDecimal=(v)=>{const n=Number(v);return Number.isFinite(n)?n.toFixed(1):v};const targetStr=String(oneDecimal(shownTarget)),[targetInt,targetDec]=targetStr.split('.');const screenRatio=SH_CLAMP(this.config.screen_aspect_ratio,1.2,2.5,SH_DEFAULTS.screen_aspect_ratio),cardRatio=screenRatio;
     const cardRadius=SH_CLAMP(this.config.card_radius,0,100,SH_DEFAULTS.card_radius),rowOffset=SH_CLAMP(this.config.row_offset_y,-100,140,SH_DEFAULTS.row_offset_y),roomLetterSpacing=SH_CLAMP(this.config.room_letter_spacing,-12,8,SH_DEFAULTS.room_letter_spacing),roomDecimalSize=SH_CLAMP(this.config.room_decimal_size,.25,2.5,SH_DEFAULTS.room_decimal_size),roomUnitSize=SH_CLAMP(this.config.room_unit_size,.25,2.5,SH_DEFAULTS.room_unit_size),targetLetterSpacing=SH_CLAMP(this.config.target_letter_spacing,-12,8,SH_DEFAULTS.target_letter_spacing),targetDecimalSize=SH_CLAMP(this.config.target_decimal_size,.25,2.5,SH_DEFAULTS.target_decimal_size),targetUnitSize=SH_CLAMP(this.config.target_unit_size,.25,2.5,SH_DEFAULTS.target_unit_size),targetUnitGap=SH_CLAMP(this.config.target_unit_gap,0,40,SH_DEFAULTS.target_unit_gap),adjustIconSize=SH_CLAMP(this.config.adjust_icon_size,12,100,SH_DEFAULTS.adjust_icon_size),adjustGap=SH_CLAMP(this.config.adjust_gap,18,180,SH_DEFAULTS.adjust_gap),buttonSize=SH_CLAMP(this.config.adjust_button_size,48,86,SH_DEFAULTS.adjust_button_size),frameWidth=SH_CLAMP(this.config.frame_width,0,8,SH_DEFAULTS.frame_width);
     const n=(key,fallback=0)=>{
       const cands=[key,key.replaceAll('-','_'),key.replaceAll('_','-')];
@@ -1375,6 +1402,91 @@ ha-card .center.group-climate .dial.rd .target strong{text-shadow:0 0 calc(var(-
 :host(.sh-lite) .sh-bg-img{filter:none!important}
 :host(.sh-paused) *,:host(.sh-paused) *::before,:host(.sh-paused) *::after{animation-play-state:paused!important}
 .sh-bg{contain:strict}
+/* ===== 0.8.0: speed ===== */
+/* Frosted panels sit on the already blurred background, so the live backdrop blur (recomputed on every scroll frame) is dropped. */
+ha-card *,ha-card *::before,ha-card *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.modal-backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ha-card [role=button],ha-card button,.modal button,.modal input{touch-action:manipulation}
+/* ===== 0.8.0: phone layout (fixed 400 × 852 canvas, scaled to the card width) ===== */
+ha-card .sh-time-input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;}
+:host(.sh-m) ha-card.sh-mobile{aspect-ratio:400/852!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important}
+:host(.sh-m) ha-card{--dial-size:332px!important}
+:host(.sh-m) ha-card .device.shm{position:absolute!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;inset:auto!important;width:400px!important;height:852px!important;min-height:0!important;max-width:none!important;transform:scale(var(--sh-mk,1))!important;transform-origin:0 0!important;display:flex!important;flex-direction:column!important;gap:12px!important;padding:14px!important;box-sizing:border-box!important;z-index:1!important;container-type:size}
+:host(.sh-m) ha-card .shm-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;flex:none;min-height:0}
+:host(.sh-m) ha-card .shm-top{height:92px}
+:host(.sh-m) ha-card .shm-cols{flex:1 1 auto}
+:host(.sh-m) ha-card .shm-c{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:auto!important;height:auto!important;transform:none!important;display:flex!important;flex-direction:column!important;gap:10px!important;min-width:0;min-height:0}
+:host(.sh-m) ha-card .shm-c .lb{flex:1 1 0!important;min-height:0!important}
+:host(.sh-m) ha-card .shm-cols .rb-scheme{flex:2.15 1 0!important}
+:host(.sh-m) ha-card .shm-cols .rb-extra{flex:.8 1 0!important}
+:host(.sh-m) ha-card .shm-c .lb-edge{display:none!important}
+:host(.sh-m) ha-card .shm-c .lb-glass{clip-path:none!important;border-radius:20px!important;border:1px solid var(--lb-line,#ffffff33)!important;box-sizing:border-box}
+:host(.sh-m) ha-card.sh-theme-dark .shm-c .lb-glass{box-shadow:0 6px 14px #00000059,inset 0 1px #ffffff1c}
+:host(.sh-m) ha-card.sh-theme-light .shm-c .lb-glass{box-shadow:0 6px 14px #5a6a7d2e,inset 0 1px #fff}
+:host(.sh-m) ha-card .shm-c .lb-in{transform:none!important;padding:0 12px!important;gap:10px!important}
+/* HEAT */
+:host(.sh-m) ha-card .shm-c .lb-tile{width:56px!important;height:56px!important;border-radius:15px!important}
+:host(.sh-m) ha-card .shm-c .lb-flame{filter:drop-shadow(0 0 4px #ff6a1a8c)!important}
+:host(.sh-m) ha-card .shm-c .lb-brand{max-width:none!important;padding:0 18px 0 0!important}
+:host(.sh-m) ha-card .shm-c .lb-brand b{font-size:24px!important}
+:host(.sh-m) ha-card .shm-c .lb-brand small{font-size:11px!important;margin-top:7px!important}
+:host(.sh-m) ha-card .shm-c .lb-power{left:auto!important;right:9px!important;top:9px!important}
+:host(.sh-m) ha-card .shm-c .lb-power>span{gap:3px!important}
+:host(.sh-m) ha-card .shm-c .lb-power svg.pw-svg{width:20px!important;height:23px!important}
+:host(.sh-m) ha-card .shm-c .lb-power .pw-warn{width:11px!important;height:11px!important;margin-top:5px!important}
+/* clock, date, signal */
+:host(.sh-m) ha-card .shm-c .rb.rb-clock .lb-in{padding:6px 14px 0 10px!important;align-items:flex-end!important;justify-content:center!important}
+:host(.sh-m) ha-card .shm-c .rb-clock-row{gap:9px!important}
+:host(.sh-m) ha-card .shm-c .rb-time{font-size:40px!important;letter-spacing:2px!important;margin-right:-2px!important;-webkit-text-stroke:.8px currentColor}
+:host(.sh-m) ha-card .shm-c .rb-signal{height:24px!important;gap:3px!important;margin-bottom:0!important}
+:host(.sh-m) ha-card .shm-c .rb-signal i{width:5px!important;border-radius:1.5px 1.5px 1px 1px!important}
+:host(.sh-m) ha-card .shm-c .rb-date{font-size:11.5px!important;margin-top:9px!important;max-width:100%!important}
+/* outdoor, wind, precipitation */
+:host(.sh-m) ha-card .shm-c .lb-well{width:40px!important;height:40px!important}
+:host(.sh-m) ha-card .shm-c .lb-txt{gap:5px!important;padding:0!important}
+:host(.sh-m) ha-card .shm-c .lb-txt label{font-size:10.5px!important;line-height:1.15!important}
+:host(.sh-m) ha-card .shm-c .lb-txt strong{font-size:21px!important}
+:host(.sh-m) ha-card .shm-c .lb-rain .lb-txt strong{font-size:14px!important;white-space:normal!important;line-height:1.1!important}
+:host(.sh-m) ha-card .shm-c .sh-dots i{width:4px!important;height:4px!important}
+/* status / theme row */
+:host(.sh-m) ha-card .shm-c .lb-status .lb-in{padding:0 14px!important;justify-content:flex-start!important}
+:host(.sh-m) ha-card .shm-c .sh-status{gap:18px!important}
+:host(.sh-m) ha-card .shm-c .sh-status .sh-status-icon svg{width:26px!important;height:26px!important}
+:host(.sh-m) ha-card .shm-c .sh-status .sh-theme-toggle{width:30px!important;height:30px!important}
+/* humidity */
+:host(.sh-m) ha-card .shm-c .rb.rb-humidity .lb-in{padding:0 14px!important;justify-content:space-between!important}
+:host(.sh-m) ha-card .shm-c .rb-drop{width:24px!important}
+:host(.sh-m) ha-card .shm-c .rb-htxt{padding:0 0 0 8px!important}
+:host(.sh-m) ha-card .shm-c .rb-htxt label{font-size:10.5px!important}
+:host(.sh-m) ha-card .shm-c .rb-htxt strong.humidity-value{font-size:30px!important;margin-top:6px!important}
+:host(.sh-m) ha-card .shm-c .humidity-value em.humidity-unit{margin-left:4px!important}
+/* connection scheme */
+:host(.sh-m) ha-card .shm-c .rb.rb-scheme .lb-in{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;padding:14px 6px 8px!important}
+:host(.sh-m) ha-card .shm-c .rb-scheme-title{position:static!important;transform:none!important;width:auto!important;max-width:100%!important;font-size:11px!important;margin:0 0 14px!important}
+:host(.sh-m) ha-card .shm-c .rb-contacts{position:relative!important;inset:auto!important;display:flex!important;justify-content:space-around!important;align-items:center!important;padding-bottom:14px;width:100%!important;flex:1 1 auto}
+:host(.sh-m) ha-card .shm-c .rb-contact.scheme-card{position:relative!important;top:auto!important;right:auto!important;left:auto!important;transform:none!important;width:80px!important}
+:host(.sh-m) ha-card .shm-c .rb-ring{width:58px!important;height:58px!important}
+:host(.sh-m) ha-card.sh-theme-dark .shm-c .rb-ring{box-shadow:0 0 0 2.5px #59636d,0 0 0 3px #8d97a133,inset 0 1px 1px #ffffff2e,inset 0 -4px 7px #0009,0 4px 9px #000b!important}
+:host(.sh-m) ha-card.sh-theme-dark .shm-c .rb-contact.active .rb-ring{box-shadow:0 0 0 2.5px #ff9418,0 0 10px #ff9418aa,inset 0 1px 1px #ffffff2e,inset 0 -4px 7px #0009,0 4px 9px #000b!important}
+:host(.sh-m) ha-card.sh-theme-light .shm-c .rb-ring{box-shadow:0 0 0 2.5px #fdfdfe,0 0 0 3px #c9ccd655,inset 0 1px 2px #ffffffcc,inset 0 -4px 7px #a7abb966,0 4px 9px #7d869455!important}
+:host(.sh-m) ha-card.sh-theme-light .shm-c .rb-contact.active .rb-ring{box-shadow:0 0 0 2.5px #ff9418,0 0 10px #ff941888,inset 0 1px 2px #ffffffcc,inset 0 -4px 7px #a7abb966,0 4px 9px #7d869455!important}
+:host(.sh-m) ha-card .shm-c .rb-alert.scheme-alert-btn{width:21px!important;height:21px!important;right:-7px!important;top:-4px!important;font-size:12px!important;border-width:2px!important}
+:host(.sh-m) ha-card .shm-c .rb-clabel.scheme-label{font-size:9.5px!important;max-width:84px!important;margin-top:8px!important}
+/* centre dial */
+:host(.sh-m) ha-card .shm-dial{position:relative;flex:none;height:332px;display:flex;align-items:center;justify-content:center;z-index:5}
+:host(.sh-m) ha-card .shm-dial>.center.group-climate{position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;transform:none!important;margin:0!important;width:332px!important;min-width:332px!important;max-width:332px!important;height:332px!important}
+:host(.sh-m) ha-card .shm-dial .dial.rd{position:relative!important;left:auto!important;top:auto!important;margin:0!important;transform:none!important}
+:host(.sh-m) ha-card .shm-dial>.program-pill{top:-9px!important;z-index:30!important}
+/* bottom panel */
+:host(.sh-m) ha-card .control-panel{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:auto!important;height:76px!important;min-height:0!important;flex:none!important;margin:0!important;padding:0 6px!important;border-radius:38px!important;transform:none!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;column-gap:0!important;justify-content:stretch!important}
+:host(.sh-m) ha-card .control-panel .button{width:54px!important;height:54px!important;border-width:2.5px!important}
+:host(.sh-m) ha-card .control-panel .button svg{width:25px!important;height:25px!important}
+/* settings: theme schedule */
+.sh-theme-times{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 0 4px}
+.sh-theme-times label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:inherit}
+.sh-theme-times input[type=time]{width:100%;min-height:36px;font-size:15px}
+.sh-theme-times.is-off{opacity:.5}
+.sh-theme-hint{font-size:11px;line-height:1.4;opacity:.7;padding:4px 0 2px}
 </style>${this._renderShell(renderView,cardStyle)}${this._alertDialog ? `<div class="modal-backdrop alert-backdrop" style="z-index:1150;padding:12px;background:#0009;position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center"><section class="modal" tabindex="-1" style="max-width:440px;width:100%;background:#111b21;border:1px solid #ef4444;box-shadow:0 12px 36px #ef444433,0 4px 20px #000;border-radius:14px;padding:18px 20px;color:#f1f5f9;position:relative">
   <button class="modal-close alert-close" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#94a3b8;font-size:22px;cursor:pointer">×</button>
   <div style="display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;color:#ef4444;margin-bottom:12px">
@@ -1575,6 +1687,7 @@ ${this._confirmDialog?`<div class="modal-backdrop confirm-backdrop" style="z-ind
 </div>
 </div>`:''}</div>
 <div class="menu-section ${tab==='language'?'open':''}"><button data-menu-section="language" class="menu-head"><span>文</span><b>${tr('language')}</b><i>${tab==='language'?'▲':'▼'}</i></button>${tab==='language'?`<div class="menu-body"><div class="popup-choice"><button data-popup-lang="uk" class="${lang==='uk'?'active':''}">Українська</button><button data-popup-lang="en" class="${lang==='en'?'active':''}">English</button></div></div>`:''}</div>
+${(()=>{const ts=this._themeSched();return `<div class="menu-section ${tab==='theme'?'open':''}"><button data-menu-section="theme" class="menu-head"><span>◐</span><b>${tr('theme_section')}</b><i>${tab==='theme'?'▲':'▼'}</i></button>${tab==='theme'?`<div class="menu-body"><div class="sh-field-row"><div class="sh-field-header"><span>${tr('theme_sched')}</span><button class="sh-toggle-btn ${ts.enabled?'on':''}" data-theme-sched-toggle type="button" aria-pressed="${ts.enabled}"><span class="sh-toggle-knob"></span></button></div></div><div class="sh-theme-times${ts.enabled?'':' is-off'}"><label><span>☀ ${tr('theme_light_from')}</span><input type="time" class="sh-field-input sh-time-input" step="60" data-theme-time="light" value="${ts.light}"></label><label><span>☾ ${tr('theme_dark_from')}</span><input type="time" class="sh-field-input sh-time-input" step="60" data-theme-time="dark" value="${ts.dark}"></label></div><div class="sh-theme-hint">${tr('theme_sched_hint')}</div></div>`:''}</div>`;})()}
 <div class="menu-section ${tab==='labels'?'open':''}"><button data-menu-section="labels" class="menu-head"><span>✎</span><b>${tr('labels')}</b><i>${tab==='labels'?'▲':'▼'}</i></button>${tab==='labels'?`<div class="menu-body">
 <p style="margin:0 0 12px;font-size:11px;color:#9aa9b7;line-height:1.4">${tr('labels_hint')}</p>
 <div class="sh-labels-list">
@@ -1801,6 +1914,11 @@ ${this._confirmDialog?`<div class="modal-backdrop confirm-backdrop" style="z-ind
      the screen is no longer rebuilt on every hass update. The first matching rule wins. */
   _contactOn(n,a){if(n===1)return a.contact_1_effective !== undefined ? Boolean(a.contact_1_effective) : a.contact_1_enabled !== undefined ? Boolean(a.contact_1_enabled) : (this._visualContact1 !== undefined ? this._visualContact1 : (this.config.contact_1_active !== false));return a.contact_2_effective !== undefined ? Boolean(a.contact_2_effective) : a.contact_2_enabled !== undefined ? Boolean(a.contact_2_enabled) : (this._visualContact2 !== undefined ? this._visualContact2 : Boolean(this.config.contact_2_active));}
   _localAlert(n,a){const tr=k=>this._t(k);const code=a[`contact_${n}_alert_code`];const id=a[`contact_${n}_alert_entity`]||'';if(!code)return a[`contact_${n}_alert`]||null;if(code==='unavailable'){const st=a[`contact_${n}_alert_state`];return tr('alert_unavailable').replace('{n}',n).replace('{id}',id).replace('{state}',st||tr('alert_state_missing'));}if(code==='mismatch'){return tr('alert_mismatch').replace('{id}',id).replace('{timeout}',a.relay_timeout??'');}return a[`contact_${n}_alert`]||null;}
+  /* Shows the new target on the dial at once, before Home Assistant reports it back. */
+  /* A tap burst on −/+ keeps its own value until Home Assistant reports the last one; any other reported value wins. */
+  _pendingBase(reported){const p=this._pendingTarget;if(!p)return null;const keep=Date.now()-p.at<4000&&reported!==p.value&&(reported===p.base||p.sent.includes(reported));if(!keep){this._pendingTarget=null;return null;}return p.value;}
+  _showTarget(value){const root=this.shadowRoot;if(!root)return;const [i,d]=Number(value).toFixed(1).split('.');root.querySelectorAll('.target-int').forEach(el=>{el.textContent=i;});root.querySelectorAll('.target-dec').forEach(el=>{el.textContent=d?'.'+d:'';});}
+  _onScreenChange(e){const t=e.target;if(!t||typeof t.closest!=='function')return;const tm=t.closest('[data-theme-time]');if(tm&&/^\d{2}:\d{2}$/.test(tm.value)){const next=this._saveThemeSched({[tm.dataset.themeTime==='light'?'light':'dark']:tm.value});if(next.enabled)this._applyThemeSchedule(true);this.render();}}
   _onScreenClick(e){
     if(!this._hass||!this.config?.entity)return;
     const t=e.target;if(!t||typeof t.closest!=='function')return;
@@ -1828,14 +1946,9 @@ ${this._confirmDialog?`<div class="modal-backdrop confirm-backdrop" style="z-ind
       ['.confirm-ok',()=>{const act=this._confirmDialog?.action;this._confirmDialog=null;if(act)act();this.render();}],
       ['[data-theme-toggle]',btn=>{
         e.stopPropagation();e.preventDefault();
-        const savedTheme=SH_READ_STORE(SH_THEME_KEY);
-        const currentTheme=savedTheme==='dark'||savedTheme==='light'?savedTheme:(this.config?.theme==='light'?'light':'dark');
-        const next=currentTheme==='dark'?'light':'dark';
-        SH_WRITE_STORE(SH_THEME_KEY,next);
-        this.config={...this.config,theme:next};
-        this._applyThemeToCard(next);
-        this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:this.config},bubbles:true,composed:true}));
+        this._setTheme(this._currentTheme()==='dark'?'light':'dark',true);
       }],
+      ['[data-theme-sched-toggle]',()=>{const next=this._saveThemeSched({enabled:!this._themeSched().enabled});if(next.enabled)this._applyThemeSchedule(true);else this._schedPeriod=null;this.render();}],
       ['[data-scheme-toggle]',btn=>{
         const n=btn.dataset.schemeToggle==='2'?2:1;const o=n===1?2:1;
         const on=this._contactOn(n,a),other=this._contactOn(o,a);const willBeOn=!on;const p=`c${n}_`;
@@ -1844,11 +1957,14 @@ ${this._confirmDialog?`<div class="modal-backdrop confirm-backdrop" style="z-ind
           action:()=>{this[`_visualContact${n}`]=willBeOn;SH_WRITE_STORE(`visual_contact_${n}`,willBeOn);call('smart_heating','set_contact',{entity_id:entity,[`contact_${n}`]:willBeOn});}};
         this.render();}],
       ['.adjust button',b=>{
-        const current=Number(a.temperature);if(!Number.isFinite(current))return;
+        const reported=Number(a.temperature);const pend=this._pendingTarget;
+        const current=this._pendingBase(reported)??reported;if(!Number.isFinite(current))return;
         const step=(this._tempStep()??Number(a.target_temp_step))||Math.abs(Number(b.dataset.delta))||.5;
         const min=Number.isFinite(Number(a.min_temp))?Number(a.min_temp):this._getMinTarget(),max=Number.isFinite(Number(a.max_temp))?Number(a.max_temp):this._getMaxTarget();
         const next=Math.min(max,Math.max(min,current+Math.sign(Number(b.dataset.delta))*step));
-        if(next!==current)this._hass.callService('climate','set_temperature',{entity_id:entity,temperature:Number(next.toFixed(2))});}],
+        if(next===current)return;const value=Number(next.toFixed(2));
+        const p=this._pendingTarget;this._pendingTarget={value,base:p?p.base:reported,sent:[...(p?p.sent:[]),value],at:Date.now()};this._showTarget(value);
+        this._hass.callService('climate','set_temperature',{entity_id:entity,temperature:value});}],
       ['[data-power]',()=>{const enabled=c?.state!=='off'&&c?.state!=='unavailable';this._hass.callService('climate','set_hvac_mode',{entity_id:entity,hvac_mode:enabled?'off':'heat'});}],
       ['.control.settings',()=>{this._scheduleOpen=false;this._outageOpen=false;this._statsOpen=false;this._menuTab='';this._menuOpen=true;this.render();}],
       ['[data-program-btn]',()=>{this._scheduleOpen=!this._scheduleOpen;if(this._scheduleOpen){this._statsOpen=false;this._outageOpen=false;this._menuOpen=false;}this.render();}],
@@ -2135,6 +2251,7 @@ ${this._confirmDialog?`<div class="modal-backdrop confirm-backdrop" style="z-ind
 if(!customElements.get('smart-heating-card-beta'))customElements.define('smart-heating-card-beta',SmartHeatingCard);
 /* Ukrainian labels are the source strings; the map below provides the English UI. */
 const SH_EDITOR_EN = {
+  'Розкладка картки': 'Card layout', 'Авто': 'Auto', 'Телефон': 'Phone', 'Широка': 'Wide',
   'ФОН': 'BACKGROUND', 'Власне зображення фону': 'Custom background image', 'Завантажити файл': 'Upload file', 'Стандартний фон': 'Default background',
   'Розмитість фону': 'Background blur', 'Затемнення фону': 'Background dimming', 'Скляний контейнер картки': 'Card glass container', 'Розмитість скла': 'Glass blur',
   'Оберіть файл зображення': 'Choose an image file', 'Завантаження…': 'Uploading…', 'Зображення збережено в Home Assistant': 'Image saved in Home Assistant',
@@ -2277,7 +2394,7 @@ class SmartHeatingCardEditor extends HTMLElement {
     const editorStoredTheme=SH_READ_STORE(SH_THEME_KEY);
     const editorTheme=editorStoredTheme==='dark'||editorStoredTheme==='light'?editorStoredTheme:(this.config.theme||'light');
     const stateObj=this._hass?.states?.[this.config?.entity], a=stateObj?.attributes||{};
-    const general=`<div class="field"><label>${this._ui('Ентіті пристрою')}</label><ha-entity-picker id="entity"></ha-entity-picker></div><div class="field"><label>${this._ui('Тема картки')}</label><div class="choices"><button type="button" data-theme-choice="light" class="${editorTheme==='light'?'active':''}">${this._ui('Світла')}</button><button type="button" data-theme-choice="dark" class="${editorTheme==='dark'?'active':''}">${this._ui('Темна')}</button></div></div>`;
+    const general=`<div class="field"><label>${this._ui('Ентіті пристрою')}</label><ha-entity-picker id="entity"></ha-entity-picker></div><div class="field"><label>${this._ui('Тема картки')}</label><div class="choices"><button type="button" data-theme-choice="light" class="${editorTheme==='light'?'active':''}">${this._ui('Світла')}</button><button type="button" data-theme-choice="dark" class="${editorTheme==='dark'?'active':''}">${this._ui('Темна')}</button></div></div>${(()=>{const l=String(c.layout||'auto');return `<div class="field"><label>${this._ui('Розкладка картки')}</label><div class="choices"><button type="button" data-layout-choice="auto" class="${l!=='mobile'&&l!=='wide'?'active':''}">${this._ui('Авто')}</button><button type="button" data-layout-choice="mobile" class="${l==='mobile'?'active':''}">${this._ui('Телефон')}</button><button type="button" data-layout-choice="wide" class="${l==='wide'?'active':''}">${this._ui('Широка')}</button></div></div>`;})()}`;
     const layout=this._block('Загальна розкладка',this._ctrl('Пропорція картки (Шир/Вис)','screen_aspect_ratio',{min:1.2,max:2.5,step:.05,unit:''})+this._ctrl('Заокруглення картки','card_radius',{min:0,max:100,step:1,unit:'px'})+this._ctrl('Вертикальний зсув вмісту','row_offset_y',{min:-100,max:140,step:.5,unit:'%'})+this._ctrl('Ширина внутрішньої рамки','frame_width',{min:0,max:8,step:.1,unit:''}));
     const lbInner=(k,texts=true)=>this._ctrl('Висота блоку (частка колонки)','lb_'+k+'_h',{min:20,max:400,step:1,unit:''})+(texts?this._block('Розмір текстів',this._textSizes('lb_'+k)):'')+this._block('Вміст блоку',this._place('lb_'+k));
     const left=this._block('Колонка ліворуч (5 блоків)',this._placeXY('left')+this._ctrl('Ширина колонки','lb_width',{min:10,max:48,step:.1,unit:'%'})+this._ctrl('Висота колонки','lb_height',{min:20,max:100,step:.1,unit:'%'})+this._ctrl('Відступ від кола','lb_gap',{min:0,max:8,step:.1,unit:'%'})+this._ctrl('Проміжок між блоками','lb_spacing',{min:0,max:8,step:.05,unit:'%'})+this._ctrl('Заокруглення кутів','lb_radius',{min:0,max:6,step:.1,unit:'%'}))
@@ -2323,7 +2440,7 @@ class SmartHeatingCardEditor extends HTMLElement {
     const root=this.shadowRoot;
     const picker=root.getElementById('entity');
     if(picker){picker.hass=this._hass;picker.value=this.config.entity||'';picker.includeDomains=['climate'];picker.addEventListener('value-changed',e=>this._set('entity',e.detail.value))}
-    root.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>this._set('theme',b.dataset.themeChoice)));
+    root.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>this._set('theme',b.dataset.themeChoice)));root.querySelectorAll('[data-layout-choice]').forEach(b=>b.addEventListener('click',()=>this._set('layout',b.dataset.layoutChoice)));
     root.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>this._toggleSection(b.dataset.section));
     root.querySelectorAll('[data-bg-upload]').forEach(b=>b.onclick=()=>root.querySelector('[data-bg-file]')?.click());
     root.querySelectorAll('[data-bg-file]').forEach(el=>el.addEventListener('change',()=>this._uploadBackground(el.files&&el.files[0])));
