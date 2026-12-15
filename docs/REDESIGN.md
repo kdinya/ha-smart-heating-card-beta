@@ -4,6 +4,10 @@
 
 Evolve the existing Smart Heating card toward the supplied dark-glass controller reference while keeping the current Smart Heating backend contract stable. The beta repository is deliberately frontend-only so visual experiments can be installed through HACS and compared with the production card on the same dashboard.
 
+## Repository boundary
+
+All redesign commits are made only in `ha-smart-heating-card-beta`. The production repository is read-only during beta development; it is used only as a comparison/reference source or for importing a specifically requested existing feature.
+
 ## Non-negotiable compatibility
 
 - Keep `entity` as the required climate entity configuration.
