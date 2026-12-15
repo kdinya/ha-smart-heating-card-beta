@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.4 — 2026-12-15
+
+Install through HACS by updating to 0.10.4. No storage migration. A custom background image you set in the editor is not affected.
+
+- New default background scenes, closer to the reference design. Dark: dark blue-teal room, window at the top right, warm glow at the top centre, dark olive leaves at the corners and the right edge, a darker wood desk with a warm sheen. Light: warm cream wall, pleated curtains, a soft window on the left, saturated olive leaves at the left corners, light oak desk.
+
 ## 0.10.3 — 2026-12-15
 
 Install through HACS by updating to 0.10.3. No storage migration.
