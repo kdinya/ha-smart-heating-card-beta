@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Stage D1 (background)
+
+- Added a dedicated background layer behind the card: default blurred interior scenes for the dark and light references, adjustable blur (`bg_blur`, 0–40 px), dimming (`bg_dim`, 0–80 %) and a large frosted glass container (`bg_panel`, `bg_panel_blur`) that frames all content like the reference.
+- Added `bg_image` for a custom background (`/local/…`, `/api/image/serve/…`, `https://…` or an embedded data URL). URLs are validated and escaped before they reach the style attribute.
+- New "ФОН / BACKGROUND" editor section with an upload button (stored through Home Assistant's image API, with a compressed embedded-JPEG fallback), a URL field, a reset-to-default button and blur/dimming/glass sliders.
+- Theme switching still updates the card in place, including the background scene.
+
 ## Unreleased — Stage C
 
 - Split the standalone render shell into explicit header, dial, weather, connection and bottom-rail helpers; the HACS root artifact and `www/` mirror contract remain unchanged.

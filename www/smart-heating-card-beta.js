@@ -37,6 +37,46 @@ const SH_DESIGN_TOKENS = Object.freeze({
     glassHi: '#ffffffdd', glassLo: '#eef2f5d9', glassBorder: '#ffffffee'
   })
 });
+/* Stage D1 — background. Default scenes are blurred SVG interiors matching the supplied dark/light references. */
+const SH_CSS_SAFE = (value) => String(value).replace(/["'()\\\s<>]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'));
+const SH_SAFE_BG_URL = (value) => {
+  const v = String(value == null ? '' : value).trim();
+  if (!v || !/^(https?:\/\/|\/(?!\/)|data:image\/(png|jpe?g|webp|gif|avif|svg\+xml)[;,])/i.test(v)) return '';
+  return SH_CSS_SAFE(v);
+};
+const SH_BG_SCENES = {
+  dark: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 980' preserveAspectRatio='xMidYMid slice'><defs><linearGradient id='b' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#1c2c3b'/><stop offset='.5' stop-color='#0f1a25'/><stop offset='1' stop-color='#070d14'/></linearGradient><linearGradient id='w' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#4a6278'/><stop offset='1' stop-color='#1d2d3c'/></linearGradient><filter id='f' x='-30%' y='-30%' width='160%' height='160%'><feGaussianBlur stdDeviation='20'/></filter></defs><rect width='1600' height='980' fill='url(#b)'/><g filter='url(#f)'><rect x='1085' y='-30' width='130' height='290' fill='url(#w)' opacity='.85'/><rect x='1250' y='-30' width='150' height='290' fill='url(#w)' opacity='.7'/><rect x='1215' y='-30' width='35' height='290' fill='#0c1620' opacity='.9'/><ellipse cx='20' cy='900' rx='130' ry='230' fill='#123a24'/><ellipse cx='110' cy='1000' rx='160' ry='110' fill='#0e2d1c'/><ellipse cx='40' cy='40' rx='190' ry='110' fill='#17402a' opacity='.8'/><ellipse cx='1620' cy='330' rx='90' ry='150' fill='#12301f' opacity='.9'/><rect x='-50' y='905' width='1700' height='120' fill='#090f15'/><rect x='-50' y='898' width='1700' height='14' fill='#1b2733' opacity='.7'/></g></svg>",
+  light: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 980' preserveAspectRatio='xMidYMid slice'><defs><linearGradient id='b' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#f4f6f8'/><stop offset='.6' stop-color='#e8ecef'/><stop offset='1' stop-color='#dde2e6'/></linearGradient><linearGradient id='d' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#e2bf94'/><stop offset='.35' stop-color='#cfa273'/><stop offset='1' stop-color='#b78a5c'/></linearGradient><linearGradient id='c' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#f3ead9'/><stop offset='.5' stop-color='#e6d8bf'/><stop offset='1' stop-color='#f1e7d3'/></linearGradient><filter id='f' x='-30%' y='-30%' width='160%' height='160%'><feGaussianBlur stdDeviation='16'/></filter></defs><rect width='1600' height='980' fill='url(#b)'/><g filter='url(#f)'><rect x='1090' y='-30' width='190' height='260' fill='url(#c)' opacity='.95'/><rect x='1545' y='-30' width='90' height='260' fill='url(#c)' opacity='.8'/><ellipse cx='70' cy='70' rx='210' ry='150' fill='#7da25f'/><ellipse cx='250' cy='-10' rx='150' ry='90' fill='#a4c183'/><ellipse cx='10' cy='430' rx='110' ry='190' fill='#6f9757' opacity='.85'/><ellipse cx='30' cy='880' rx='130' ry='210' fill='#5f8a4b'/><ellipse cx='1605' cy='110' rx='70' ry='85' fill='#86ab68' opacity='.9'/><rect x='-50' y='738' width='1700' height='300' fill='url(#d)'/><rect x='-50' y='728' width='1700' height='20' fill='#f1dcc0' opacity='.85'/></g></svg>"
+};
+const SH_BG_SCENE_CACHE = {};
+const SH_DEFAULT_BG = (theme) => {
+  const key = theme === 'light' ? 'light' : 'dark';
+  return SH_BG_SCENE_CACHE[key] || (SH_BG_SCENE_CACHE[key] = 'data:image/svg+xml;utf8,' + SH_CSS_SAFE(encodeURIComponent(SH_BG_SCENES[key])));
+};
+/* Fallback when the Home Assistant image upload API is unavailable: downscale and embed as a JPEG data URL. */
+const SH_IMAGE_TO_DATA_URL = (file) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onerror = () => reject(new Error('read'));
+  reader.onload = () => {
+    const img = new Image();
+    img.onerror = () => reject(new Error('decode'));
+    img.onload = () => {
+      const encode = (maxW, quality) => {
+        const k = Math.min(1, maxW / (img.naturalWidth || maxW));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round((img.naturalWidth || maxW) * k));
+        canvas.height = Math.max(1, Math.round((img.naturalHeight || maxW) * k));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/jpeg', quality);
+      };
+      let url = encode(1600, 0.8);
+      if (url.length > 600000) url = encode(1280, 0.65);
+      resolve(url);
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
 const SH_7SEGMENT_BASE64 = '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';
 
 function ensureGlobal7SegmentFont() {
@@ -104,6 +144,7 @@ const SH_LEGACY_KEYS = {
 /* Single source of truth for every tunable the card and its editor share. */
 const SH_DEFAULTS = {
   screen_aspect_ratio: 1.64, card_radius: 20, row_offset_y: 0, frame_width: 0,
+  bg_blur: 8, bg_dim: 0, bg_panel_blur: 14,
   header_inner_x: -8.5, header_inner_y: -5, line_y: 0.5,
   header_x: 92.5, header_y: -5.5, header_s: 1.53,
   brand_group_x: -1.5, brand_group_y: 1.5,
@@ -233,7 +274,7 @@ class SmartHeatingCard extends HTMLElement {
     const cut=html.startsWith('<style>')?html.indexOf('</style>'):-1;const css=cut>0?html.slice(0,cut+8):'';const styleEl=root.firstElementChild;
     if(this._lastHtml&&this._themeOnlySignature(this._lastHtml)===this._themeOnlySignature(html)){
       const t=document.createElement('template');t.innerHTML=html.slice(css.length);const nextCard=t.content.querySelector('ha-card');const currentCard=root.querySelector('ha-card');
-      if(nextCard&&currentCard){currentCard.className=nextCard.className;currentCard.style.cssText=nextCard.style.cssText;const nextToggle=nextCard.querySelector('[data-theme-toggle]');const currentToggle=currentCard.querySelector('[data-theme-toggle]');if(nextToggle&&currentToggle){for(const name of ['aria-label','title'])currentToggle.setAttribute(name,nextToggle.getAttribute(name));const nextSvg=nextToggle.querySelector('svg');const currentSvg=currentToggle.querySelector('svg');if(nextSvg&&currentSvg)currentSvg.innerHTML=nextSvg.innerHTML;}}
+      if(nextCard&&currentCard){currentCard.className=nextCard.className;currentCard.style.cssText=nextCard.style.cssText;const nextBg=nextCard.querySelector('.sh-bg'),currentBg=currentCard.querySelector('.sh-bg');if(nextBg&&currentBg)currentBg.style.cssText=nextBg.style.cssText;const nextToggle=nextCard.querySelector('[data-theme-toggle]');const currentToggle=currentCard.querySelector('[data-theme-toggle]');if(nextToggle&&currentToggle){for(const name of ['aria-label','title'])currentToggle.setAttribute(name,nextToggle.getAttribute(name));const nextSvg=nextToggle.querySelector('svg');const currentSvg=currentToggle.querySelector('svg');if(nextSvg&&currentSvg)currentSvg.innerHTML=nextSvg.innerHTML;}}
       this._lastCss=css;this._lastHtml=html;return false;
     }
     if(css&&css===this._lastCss&&styleEl&&styleEl.tagName==='STYLE'&&styleEl.hasAttribute('data-sh-base')){while(styleEl.nextSibling)styleEl.nextSibling.remove();const t=document.createElement('template');t.innerHTML=html.slice(css.length);root.appendChild(t.content);}
@@ -246,6 +287,7 @@ class SmartHeatingCard extends HTMLElement {
       for(const key of keys){const cssKey='--sh-'+key.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());const escaped=cssKey.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');styleValue=styleValue.replace(new RegExp('('+escaped+'):[^;]*','g'),'$1:<theme>');}
       return a+classValue+b+styleValue+c;
     });
+    normalized=normalized.replace(/(--bgimg:url\()data:image\/svg\+xml[^)]*(\))/,'$1<scene>$2');
     normalized=normalized.replace(/<button\b[^>]*data-theme-toggle[^>]*>[\s\S]*?<\/button>/,'<button data-theme-toggle></button>');
     return normalized;
   }
@@ -502,9 +544,18 @@ class SmartHeatingCard extends HTMLElement {
     const {enabled,activeProgId,ecoTimerActive,outageOn,relayMismatch,tr}=view;
     return `<nav class="control-panel group-panel"><div class="control power ${enabled?'active':''}" data-power role="button" tabindex="0" aria-label="Power"><span class="button"><svg viewBox="0 0 24 24"><path d="M12 3v8m-5.7-5A9 9 0 1 0 17.7 6"/></svg></span></div><div class="control program ${activeProgId || ecoTimerActive ? 'active' : ''}" data-program-btn role="button" tabindex="0" aria-label="Schedule"><span class="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg>${activeProgId || ecoTimerActive ? `<span class="badge" style="position:absolute;bottom:-3px;right:-3px;background:var(--orange);color:#0a1014;font-size:9px;font-weight:800;padding:1px 4px;border-radius:6px;line-height:1;border:1px solid #000">${ecoTimerActive ? 'ECO' : activeProgId}</span>` : ''}</span></div><div class="control fire ${outageOn ? 'active' : ''}" data-outage-btn role="button" tabindex="0" aria-label="Heating"><span class="button"><svg viewBox="0 0 24 24"><path d="M12 21c4 0 6.2-2.7 6.2-6.2 0-3.8-2.9-5.2-4.2-8.8-1.7 1.5-2.2 3-2 4.7-2.5-1.3-3.1-3.2-3-5.7C6.7 7.8 5.8 10.1 5.8 13.5 5.8 18.1 8.4 21 12 21Z"/></svg></span></div><div class="control stats-btn ${this._statsOpen ? 'active' : ''}" data-stats-btn role="button" tabindex="0" aria-label="Statistics"><span class="button"><svg viewBox="0 0 24 24"><path d="M4 19v-5m5 5V9m5 10V5m5 14v-8"/></svg></span></div><div class="control settings" role="button" tabindex="0" aria-label="Settings"><span class="button"><svg viewBox="0 0 24 24"><path d="M12 2.8l1 2.1c.6.1 1.2.4 1.8.7l2.1-1 1.5 1.5-1 2.1c.3.6.6 1.2.7 1.8l2.1 1v2l-2.1 1c-.1.6-.4 1.2-.7 1.8l1 2.1-1.5 1.5-2.1-1c-.6.3-1.2.6-1.8.7l-1 2.1h-2l-1-2.1c-.6-.1-1.2-.4-1.8-.7l-2.1 1-1.5-1.5 1-2.1c-.3-.6-.6-1.2-.7-1.8l-2.1-1v-2l2.1-1c.1-.6.4-1.2.7-1.8l-1-2.1 1.5-1.5 2.1 1c.6-.3 1.2-.6 1.8-.7l1-2.1h2Z"/><circle cx="12" cy="12" r="3.2"/></svg></span></div>${relayMismatch ? `<div class="relay-warning" style="position:absolute;bottom:75px;left:10px;right:10px;background:#ef444422;border:1px solid #ef4444;border-radius:8px;padding:6px 10px;font-size:11px;color:#fca5a5;display:flex;align-items:center;gap:6px;z-index:20;backdrop-filter:blur(4px)">⚠️ <b>${tr('relay_warning')}</b></div>` : ''}</nav>`;
   }
+  _renderBackground(themeClass) {
+    const c=this.config||{};
+    const theme=themeClass==='sh-theme-light'?'light':'dark';
+    const img=SH_SAFE_BG_URL(c.bg_image)||SH_DEFAULT_BG(theme);
+    const blur=SH_CLAMP(c.bg_blur,0,40,SH_DEFAULTS.bg_blur);
+    const dim=SH_CLAMP(c.bg_dim,0,80,SH_DEFAULTS.bg_dim)/100;
+    const glassBlur=SH_CLAMP(c.bg_panel_blur,0,40,SH_DEFAULTS.bg_panel_blur);
+    return `<div class="sh-bg" aria-hidden="true" style="--bgimg:url(${img});--bgblur:${blur}px;--bgdim:${dim};--gblur:${glassBlur}px"><div class="sh-bg-img"></div><div class="sh-bg-tint"></div>${c.bg_panel===false?'':'<div class="sh-bg-glass"></div>'}</div>`;
+  }
   _renderShell(view,cardStyle) {
     const {enabled,themeClass,outageStatus}=view;
-    return `<ha-card class="${enabled?'is-enabled':'is-disabled'} ${themeClass}" style="${cardStyle}"><div class="device"><section class="screen">${this._renderHeader(view)}<div class="screen-grid">${this._renderWeatherRail(view)}${this._renderClimateDial(view)}${this._renderConnectionRail(view)}</div>${outageStatus}</section>${this._renderBottomRail(view)}</div></ha-card>`;
+    return `<ha-card class="${enabled?'is-enabled':'is-disabled'} ${themeClass}" style="${cardStyle}">${this._renderBackground(themeClass)}<div class="device"><section class="screen">${this._renderHeader(view)}<div class="screen-grid">${this._renderWeatherRail(view)}${this._renderClimateDial(view)}${this._renderConnectionRail(view)}</div>${outageStatus}</section>${this._renderBottomRail(view)}</div></ha-card>`;
   }
   _render(){
     if(!this.shadowRoot||!this._hass||!this.config?.entity)return;
@@ -905,7 +956,20 @@ ha-card.sh-theme-dark,ha-card.sh-theme-light{--dial-size:min(clamp(200px,36cqw,5
 .sh-theme-dark .header-shell,.sh-theme-light .header-shell,.sh-theme-dark .screen-grid>.side,.sh-theme-light .screen-grid>.side{position:relative;z-index:1}
 .sh-theme-dark .center.group-climate,.sh-theme-light .center.group-climate{z-index:5!important}
 .sh-theme-dark .control-panel,.sh-theme-light .control-panel{position:relative!important;z-index:20!important}
-</style><style data-layout-override>ha-card{aspect-ratio:var(--card-ratio,1.5);border-radius:var(--card-radius,27px);overflow:hidden}.screen{flex:1 1 0;min-height:0;aspect-ratio:auto}.screen-grid{position:relative;width:100%;height:100%;grid-template-columns:30% 40% 30%;grid-template-rows:100%;gap:0;align-items:center}</style>${this._renderShell(renderView,cardStyle)}${this._alertDialog ? `<div class="modal-backdrop alert-backdrop" style="z-index:1150;padding:12px;background:#0009;position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center"><section class="modal" tabindex="-1" style="max-width:440px;width:100%;background:#111b21;border:1px solid #ef4444;box-shadow:0 12px 36px #ef444433,0 4px 20px #000;border-radius:14px;padding:18px 20px;color:#f1f5f9;position:relative">
+</style><style data-layout-override>ha-card{aspect-ratio:var(--card-ratio,1.5);border-radius:var(--card-radius,27px);overflow:hidden}.screen{flex:1 1 0;min-height:0;aspect-ratio:auto}.screen-grid{position:relative;width:100%;height:100%;grid-template-columns:30% 40% 30%;grid-template-rows:100%;gap:0;align-items:center}</style><style data-reference-background>
+/* Stage D1: background scene, blur, tint and the large glass container of the reference. */
+ha-card.sh-theme-dark,ha-card.sh-theme-light{position:relative;isolation:isolate;overflow:hidden!important;border-radius:var(--card-radius,20px)!important}
+.sh-bg{position:absolute;inset:0;z-index:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+.sh-bg-img{position:absolute;inset:calc(var(--bgblur,0px) * -2.2);background:var(--bgimg) center/cover no-repeat;filter:blur(var(--bgblur,0px));transform:translateZ(0)}
+.sh-bg-tint{position:absolute;inset:0}
+.sh-bg-glass{position:absolute;left:2.5cqw;right:2.5cqw;top:3.8cqh;bottom:3.8cqh;border-radius:clamp(22px,4.7cqw,66px);-webkit-backdrop-filter:blur(var(--gblur,14px)) saturate(1.12);backdrop-filter:blur(var(--gblur,14px)) saturate(1.12)}
+.sh-theme-dark .sh-bg-tint{background:rgba(4,9,15,var(--bgdim,0))}
+.sh-theme-light .sh-bg-tint{background:rgba(255,255,255,var(--bgdim,0))}
+.sh-theme-dark .sh-bg-glass{border:1px solid #ffffff26;background:linear-gradient(145deg,#ffffff14 0%,#ffffff07 38%,#00000026 100%);box-shadow:0 22px 60px #0009,inset 0 1px #ffffff2e,inset 0 0 0 1px #ffffff08}
+.sh-theme-light .sh-bg-glass{border:1px solid #ffffffd9;background:linear-gradient(145deg,#ffffff73 0%,#ffffff40 45%,#ffffff2e 100%);box-shadow:0 22px 56px #7b88964d,inset 0 1px #fff,inset 0 0 0 1px #ffffff55}
+.sh-theme-dark .device,.sh-theme-light .device{z-index:1}
+.sh-theme-dark .screen,.sh-theme-light .screen{padding:5cqh 4.6cqw 3cqh!important}
+</style>${this._renderShell(renderView,cardStyle)}${this._alertDialog ? `<div class="modal-backdrop alert-backdrop" style="z-index:1150;padding:12px;background:#0009;position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center"><section class="modal" tabindex="-1" style="max-width:440px;width:100%;background:#111b21;border:1px solid #ef4444;box-shadow:0 12px 36px #ef444433,0 4px 20px #000;border-radius:14px;padding:18px 20px;color:#f1f5f9;position:relative">
   <button class="modal-close alert-close" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#94a3b8;font-size:22px;cursor:pointer">×</button>
   <div style="display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;color:#ef4444;margin-bottom:12px">
     <span style="font-size:22px">⚠️</span><span>${this.safe(this._alertDialog.title)}</span>
@@ -1665,6 +1729,10 @@ ${this._confirmDialog?`<div class="modal-backdrop confirm-backdrop" style="z-ind
 if(!customElements.get('smart-heating-card-beta'))customElements.define('smart-heating-card-beta',SmartHeatingCard);
 /* Ukrainian labels are the source strings; the map below provides the English UI. */
 const SH_EDITOR_EN = {
+  'ФОН': 'BACKGROUND', 'Власне зображення фону': 'Custom background image', 'Завантажити файл': 'Upload file', 'Стандартний фон': 'Default background',
+  'Розмитість фону': 'Background blur', 'Затемнення фону': 'Background dimming', 'Скляний контейнер картки': 'Card glass container', 'Розмитість скла': 'Glass blur',
+  'Оберіть файл зображення': 'Choose an image file', 'Завантаження…': 'Uploading…', 'Зображення збережено в Home Assistant': 'Image saved in Home Assistant',
+  'Вбудоване зображення': 'Embedded image', 'Не вдалося завантажити зображення': 'Image upload failed',
   'Налаштування блоків': 'Block settings', 'ОСНОВНЕ': 'GENERAL', 'РОЗКЛАДКА': 'LAYOUT', 'ЗАГАЛЬНА РОЗКЛАДКА': 'OVERALL LAYOUT', 'ШАПКА': 'HEADER',
   'КЛІМАТ': 'CLIMATE', 'ВОЛОГІСТЬ': 'HUMIDITY', 'ПОГОДА': 'WEATHER', 'КЕРУВАННЯ': 'CONTROL',
   'ПАНЕЛЬ': 'PANEL', 'ВІЗУАЛЬНІ ЕФЕКТИ': 'VISUAL EFFECTS',
@@ -1715,7 +1783,7 @@ const SH_EDITOR_EN = {
 class SmartHeatingCardEditor extends HTMLElement {
   setConfig(config){this.config={...config};if(this._dragging)return;if(!this._open)this._open=this._restoreOpen();this.render()}
   set hass(hass){const prev=this._hass;this._hass=hass;if(this._dragging)return;const ent=this.config?.entity;if(!prev||!ent||prev.states?.[ent]!==hass?.states?.[ent])this.render()}
-  _restoreOpen(){const fallback={general:true,layout:false,left:false,center:false,right:false,panel:false,appearance:false};try{return {...fallback,...JSON.parse(SH_READ_STORE(SH_OPEN_KEY)||'{}')}}catch(error){return fallback}}
+  _restoreOpen(){const fallback={general:true,background:false,layout:false,left:false,center:false,right:false,panel:false,appearance:false};try{return {...fallback,...JSON.parse(SH_READ_STORE(SH_OPEN_KEY)||'{}')}}catch(error){return fallback}}
   _emit(){this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:{...this.config}},bubbles:true,composed:true}))}
   _set(k,v){const value=typeof v==='number'?(Number.isFinite(v)?v:(this.config[k]??0)):v;this.config={...this.config,[k]:value};if(k==='theme'&&(value==='light'||value==='dark'))SH_WRITE_STORE(SH_THEME_KEY,value);this._emit()}
   _toggleSection(k){this._open[k]=!this._open[k];SH_WRITE_STORE(SH_OPEN_KEY,JSON.stringify(this._open));this.render()}
@@ -1765,6 +1833,30 @@ class SmartHeatingCardEditor extends HTMLElement {
       +`<div class="field"><label>${this._ui('Режим живлення')}: <b>${esc(mode)}</b>${a.power_template_error?` — <span style="color:#ef4444">${esc(a.power_template_error)}</span>`:''}</label></div>`
       +`<div class="choices"><button type="button" data-power-save="1"${preheatInvalid?' disabled style="opacity:.4;cursor:not-allowed"':''}>${this._ui(this._powerSaved?'Збережено':'Зберегти')}</button></div></div>`;
   }
+  _bgField(){
+    const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+    const v=String(this.config.bg_image||''),embedded=v.startsWith('data:');
+    const note=this._bgStatus||(embedded?'Вбудоване зображення':'');
+    return `<div class="field"><label>${this._ui('Власне зображення фону')}</label><input id="bg_image" type="text" placeholder="/local/bg.jpg, /api/image/serve/…, https://…" value="${embedded?'':esc(v)}"><div class="choices"><button type="button" data-bg-upload>${this._ui('Завантажити файл')}</button><button type="button" data-bg-clear>${this._ui('Стандартний фон')}</button></div><input type="file" accept="image/*" data-bg-file hidden>${note?`<label data-bg-status>${this._ui(note)}</label>`:''}</div>`;
+  }
+  async _uploadBackground(file){
+    if(!file)return;
+    if(!/^image\//.test(file.type||'')){this._bgStatus='Оберіть файл зображення';this.render();return;}
+    this._bgStatus='Завантаження…';this.render();
+    try{
+      const body=new FormData();body.append('file',file);
+      const res=await this._hass.fetchWithAuth('/api/image/upload',{method:'POST',body});
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      const data=await res.json();
+      if(!data||!data.id)throw new Error('no id');
+      this._bgStatus='Зображення збережено в Home Assistant';
+      this._set('bg_image','/api/image/serve/'+data.id+'/original');
+    }catch(error){
+      try{const url=await SH_IMAGE_TO_DATA_URL(file);this._bgStatus='Вбудоване зображення';this._set('bg_image',url)}
+      catch(fallbackError){this._bgStatus='Не вдалося завантажити зображення'}
+    }
+    this.render();
+  }
   _section(id,icon,title,body,disabled=false){const isOpen=!disabled&&Boolean(this._open[id]);return `<section class="accordion ${isOpen?'open':''} ${disabled?'disabled':''}"><button class="section-head" data-section="${id}" ${disabled?'disabled style="opacity:0.4;cursor:not-allowed;"':''}><span class="section-icon">${icon}</span><span class="section-title">${this._ui(title)}${disabled?` (${this._ui('неактивно')})`:''}</span><span class="section-arrow">${disabled?'—':(isOpen?'▲':'▼')}</span></button>${isOpen?`<div class="section-body">${body}</div>`:''}</section>`}
   render(){
     if(!this.shadowRoot)this.attachShadow({mode:'open'});
@@ -1803,9 +1895,10 @@ class SmartHeatingCardEditor extends HTMLElement {
     const right=this._block('Вологість в кімнаті',this._toggle('Показувати вологість','humidity_visible')+this._place('humidity'))
       +this._block('Схема підключення',this._place('scheme')+connection);
     const panel=this._block('Нижня панель',this._place('panel')+this._ctrl('Розмір кнопок','panel_button_size',{min:.5,max:2,step:.05,unit:'',fallback:1})+this._ctrl('Висота панелі','panel_h',{min:-20,max:40,step:1,unit:'%'})+this._ctrl('Відстань між кнопками','panel_gap',{min:0,max:20,step:.25,unit:'%'}));
+    const background=this._bgField()+this._ctrl('Розмитість фону','bg_blur',{min:0,max:40,step:1,unit:'px'})+this._ctrl('Затемнення фону','bg_dim',{min:0,max:80,step:1,unit:'%'})+this._toggle('Скляний контейнер картки','bg_panel')+this._ctrl('Розмитість скла','bg_panel_blur',{min:0,max:40,step:1,unit:'px'});
     const appearance=this._toggle('Анімований фон центрального кола','dial_fx')+this._toggle('Анімація полум’я під час роботи','effect_enabled')+this._ctrl('Прозорість декоративного ефекту','effect_opacity',{min:.1,max:1,step:.05,unit:''})+this._element('Анімоване полум’я','effect');
     this.shadowRoot.innerHTML=`<style>:host{display:block;width:100%;max-width:100%;color:var(--primary-text-color);font-family:Arial,sans-serif}.editor{box-sizing:border-box;width:100%;padding:10px;border:1px solid var(--divider-color);border-radius:14px;background:linear-gradient(145deg,#18242a,#0b1216);box-shadow:0 8px 24px #0002}.editor-title{padding:7px 10px 12px;color:#ffae42;font-size:14px;font-weight:700;letter-spacing:1px}.editor-title small{display:block;margin-top:3px;color:#7e8b98;font-size:10px;font-weight:400;letter-spacing:.5px}.accordion{margin:7px 0;border:1px solid #ffffff18;border-radius:10px;overflow:hidden;background:#ffffff05}.accordion.open{border-color:#ff941855}.section-head{display:flex;width:100%;align-items:center;gap:10px;padding:13px 12px;border:0;background:linear-gradient(90deg,#152127,#0d1519);color:#cbd5df;text-align:left;cursor:pointer}.section-icon{width:22px;color:#ffae42;font-size:17px;text-align:center}.section-title{flex:1;font-size:12px;font-weight:700}.section-arrow{color:#ffae42;font-size:10px}.section-body{display:flex;flex-direction:column;gap:12px;padding:13px;background:#071014}.element{padding:10px;border:1px solid #ffffff14;border-radius:8px;background:#ffffff05}.element>b{display:block;margin-bottom:8px;color:#ffae42;font-size:11px}.element .element{margin-top:8px;background:#ffffff08}.field{display:grid;gap:5px}.field label{color:#b8c3cf;font-size:11px}input{box-sizing:border-box;width:100%;padding:8px;border:1px solid #ffffff22;border-radius:7px;background:#050b0e;color:#e6edf4;font:inherit;font-size:12px}.control-row{display:grid;gap:4px;margin:7px 0;color:#aebac6;font-size:10px}.control-line{display:grid;grid-template-columns:27px minmax(0,1fr) 27px 64px 25px;gap:5px;align-items:center}.control-line button{height:25px;border:1px solid #ff941866;border-radius:6px;background:#ff941812;color:#ffae42;font-size:17px;cursor:pointer}.control-line input{padding:0;accent-color:#ff9418}.control-line strong{color:#ffae42;text-align:right;font-size:10px}.control-line .reset-control{width:25px;padding:0;border-color:#ffffff22;color:#9aa8b5;font-size:14px}.control-line .reset-control:hover{border-color:#ff9418;color:#ffae42}.choices{display:flex;gap:6px;flex-wrap:wrap}.choices button{flex:1;min-width:90px;padding:9px 7px;border:1px solid #ffffff20;border-radius:7px;background:#ffffff08;color:#b9c4d0;font-size:11px;cursor:pointer}.choices button.active{border-color:#ff9418;color:#ffae42;background:#ff941815}.switch-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.switch-row .toggle{margin-left:auto}.label-below{margin:4px 0 12px}.label-below .toggle{justify-self:start}.label-below label{color:#8898a8;font-size:10px}.toggle{display:inline-flex;align-items:center;gap:7px;border:1px solid #ffffff22;border-radius:999px;padding:4px 9px 4px 4px;background:#ffffff08;color:#9aa8b5;cursor:pointer;font-size:10px}.toggle span{width:20px;height:20px;border-radius:50%;background:#65727c;box-shadow:inset 0 1px #fff4}.toggle.on{border-color:#ff9418;color:#ffae42}.toggle.on span{background:#ff9418;box-shadow:0 0 8px #ff9418}ha-entity-picker{display:block;min-height:40px}@media(max-width:480px){.editor{padding:6px}.section-body{padding:10px}.control-line{grid-template-columns:24px minmax(0,1fr) 24px 42px 25px}.choices button{min-width:75px;font-size:10px}}
-</style><div class="editor"><div class="editor-title">SMART HEATING — ${this._ui('Налаштування блоків')}<small>v${SH_VERSION}</small></div>${this._section('general','◉','ОСНОВНЕ',general)}${this._section('layout','▤','ЗАГАЛЬНА РОЗКЛАДКА',layout)}${this._section('left','◁','ЛІВИЙ БЛОК',left)}${this._section('center','◉','ЦЕНТРАЛЬНА ЧАСТИНА',center)}${this._section('right','▷','ПРАВИЙ БЛОК',right)}${this._section('panel','▣','ПАНЕЛЬ',panel)}${this._section('appearance','✦','ЗОВНІШНІЙ ВИГЛЯД',appearance)}</div>`;
+</style><div class="editor"><div class="editor-title">SMART HEATING — ${this._ui('Налаштування блоків')}<small>v${SH_VERSION}</small></div>${this._section('general','◉','ОСНОВНЕ',general)}${this._section('background','▨','ФОН',background)}${this._section('layout','▤','ЗАГАЛЬНА РОЗКЛАДКА',layout)}${this._section('left','◁','ЛІВИЙ БЛОК',left)}${this._section('center','◉','ЦЕНТРАЛЬНА ЧАСТИНА',center)}${this._section('right','▷','ПРАВИЙ БЛОК',right)}${this._section('panel','▣','ПАНЕЛЬ',panel)}${this._section('appearance','✦','ЗОВНІШНІЙ ВИГЛЯД',appearance)}</div>`;
     this._bind();
   }
   _bind(){
@@ -1814,7 +1907,10 @@ class SmartHeatingCardEditor extends HTMLElement {
     if(picker){picker.hass=this._hass;picker.value=this.config.entity||'';picker.includeDomains=['climate'];picker.addEventListener('value-changed',e=>this._set('entity',e.detail.value))}
     root.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>this._set('theme',b.dataset.themeChoice)));
     root.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>this._toggleSection(b.dataset.section));
-    root.querySelectorAll('input:not([type=range]):not([data-power])').forEach(el=>el.addEventListener('change',()=>this._set(el.id,el.value)));
+    root.querySelectorAll('[data-bg-upload]').forEach(b=>b.onclick=()=>root.querySelector('[data-bg-file]')?.click());
+    root.querySelectorAll('[data-bg-file]').forEach(el=>el.addEventListener('change',()=>this._uploadBackground(el.files&&el.files[0])));
+    root.querySelectorAll('[data-bg-clear]').forEach(b=>b.onclick=()=>{this._bgStatus='';this._set('bg_image','');this.render()});
+    root.querySelectorAll('input:not([type=range]):not([data-power]):not([type=file])').forEach(el=>el.addEventListener('change',()=>this._set(el.id,el.value)));
     root.querySelectorAll('[data-power-picker]').forEach(p=>{const key=p.dataset.powerPicker;p.hass=this._hass;p.value=this._powerDraft?.[key]||'';p.includeDomains=['sensor'];p.addEventListener('value-changed',e=>{this._powerDraft[key]=e.detail.value||'';this._powerSaved=false})});
     root.querySelectorAll('[data-power]').forEach(el=>el.addEventListener('input',()=>{this._powerDraft[el.dataset.power]=el.value;this._powerSaved=false}));
     root.querySelectorAll('input[data-power]').forEach(el=>el.addEventListener('change',()=>{if(['outage_pre_off_min','preheat_lead_min'].includes(el.dataset.power))this.render()}));
