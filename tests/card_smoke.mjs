@@ -100,7 +100,7 @@ document.body.appendChild(editor);
 editor.setConfig({ type: 'custom:smart-heating-card-beta', entity: 'climate.smart_heating', language: 'uk' });
 editor.hass = hass;
 const sections = [...editor.shadowRoot.querySelectorAll('[data-section]')].map(b => b.dataset.section);
-const expected = ['general', 'layout', 'header', 'climate', 'weather', 'connection', 'panel', 'effects'];
+const expected = ['general', 'layout', 'left', 'center', 'right', 'panel', 'appearance'];
 for (const id of expected) if (!sections.includes(id)) throw new Error(`editor section missing: ${id}`);
 for (const id of sections) { editor._open[id] = true; }
 editor.render();
@@ -116,6 +116,11 @@ for (const m of source.matchAll(/this\.config(?:\?)?\.([a-z0-9_]+)/g)) readByCar
 for (const m of source.matchAll(/[^A-Za-z0-9_]n\('([a-z0-9_]+)'/g)) readByCard.add(m[1]);
 const ignore = new Set([
   'type', 'entity',
+  // Header controls are intentionally removed from the visual editor; the
+  // runtime still accepts their YAML keys for backward compatibility.
+  'header_inner_y', 'brand_group_x', 'brand_group_y', 'date_group_x', 'date_group_y', 'line_y',
+  'brand_x', 'brand_y', 'brand_s', 'brand_icon_x', 'brand_icon_y', 'brand_icon_s',
+  'date_x', 'date_y', 'date_s', 'clock_x', 'clock_y', 'clock_s', 'signal_x', 'signal_y', 'signal_s',
   // No editor control exists for these yet (removed in the panel/tab redesign
   // commits) -- they're YAML-only right now. Flagged to the user separately;
   // not silently treated as fine.
@@ -130,7 +135,7 @@ const ignore = new Set([
 const missing = [...readByCard].filter(k => !exposed.has(k) && !ignore.has(k));
 // group/item triplets are generated, check them explicitly
 const groups = ['weather', 'climate', 'panel'];
-const items = ['brand', 'brand_icon', 'date', 'clock', 'signal', 'outdoor', 'wind', 'rain', 'dial', 'room', 'target', 'adjust', 'humidity', 'scheme'];
+const items = ['outdoor', 'wind', 'rain', 'dial', 'room', 'target', 'adjust', 'humidity', 'scheme'];
 for (const prefix of [...groups, ...items]) {
   for (const axis of ['_x', '_y', '_s']) {
     if (!keys.has(prefix + axis)) missing.push(prefix + axis);
@@ -378,7 +383,7 @@ if (editor.config.panel_gap !== 3) throw new Error('slider did not write config'
   document.body.appendChild(pe);
   pe.setConfig({ type: 'custom:smart-heating-card-beta', entity: 'climate.smart_heating', language: 'en' });
   pe.hass = powerHass;
-  pe._open.connection = true; pe.render();
+  pe._open.right = true; pe.render();
   const ta = pe.shadowRoot.querySelector('textarea[data-power="inverter_template"]');
   if (!ta || ta.value !== '{{ 1 > 0 }}') throw new Error('inverter template field missing');
   const pickers = [...pe.shadowRoot.querySelectorAll('[data-power-picker]')].map(p => p.dataset.powerPicker).join(',');
@@ -488,7 +493,7 @@ if (editor.config.panel_gap !== 3) throw new Error('slider did not write config'
   const ed = document.createElement('smart-heating-card-beta-editor');
   document.body.appendChild(ed);
   ed.setConfig({ type: 'custom:smart-heating-card-beta', entity: 'climate.smart_heating', language: 'uk' });
-  ed.hass = h2; ed._open.connection = true; ed.render();
+  ed.hass = h2; ed._open.right = true; ed.render();
   for (const sel of ['[data-power-toggle="outage_control_enabled"]', '[data-power-toggle="preheat_enabled"]', '[data-power="outage_pre_off_min"]', '[data-power="preheat_delta"]']) {
     const el = ed.shadowRoot.querySelector(sel);
     if (!el || el.nextElementSibling?.tagName !== 'LABEL' || el.previousElementSibling) throw new Error('caption should be under ' + sel);
