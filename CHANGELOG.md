@@ -5,6 +5,7 @@
 - Added the light glass controller theme inspired by the supplied reference.
 - Added responsive block layout for narrow screens: weather, climate and connection blocks reflow without overlap.
 - Added `theme: light` by default and `theme: dark` for comparison.
+- Added a touch-friendly quick light/dark switch beside the lower-left status icons; the beta theme preference persists independently in browser storage.
 - Added one-time migration from production-card browser storage keys into the beta namespace.
 - Added explicit repository-scope documentation: beta work only; production repository is read-only.
 
