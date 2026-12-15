@@ -1,5 +1,5 @@
-/* Smart Heating Card Beta 0.3.0 — reference-aligned graphite glass controller */
-const SH_VERSION = '0.3.0';
+/* Smart Heating Card Beta 0.4.0 — reference-aligned graphite glass controller */
+const SH_VERSION = '0.4.0';
 const SH_DESIGN_TOKENS = Object.freeze({
   shared: Object.freeze({
     font: 'Arial,Helvetica,sans-serif',
