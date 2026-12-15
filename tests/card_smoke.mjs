@@ -699,8 +699,11 @@ for (const key of ['brand_x', 'brand_y', 'header_inner_y', 'signal_x']) if (keys
   const defaultBg = make();
   if (!bgOf(defaultBg) || !bgOf(defaultBg).querySelector('.sh-bg-img')) throw new Error('default background layers missing');
   if (bgOf(defaultBg).querySelector('.sh-bg-glass')) throw new Error('background must have no glass container/underlay');
-  if (!bgOf(defaultBg).getAttribute('style').includes('data:image/svg+xml')) throw new Error('default dark scene should be an embedded SVG');
-  if (!bgOf(defaultBg).getAttribute('style').includes('--bgblur:8px')) throw new Error('default background blur should be 8px');
+  if (!bgOf(defaultBg).getAttribute('style').includes('data:image/webp;base64,')) throw new Error('default dark scene should be an embedded WebP photo');
+  if (!bgOf(defaultBg).getAttribute('style').includes('--bgblur:2px')) throw new Error('default background blur should be 2px');
+  // 0.11.0: four default photos: dark/light x wide/phone layout
+  const wideDark = make({ layout: 'wide', theme: 'dark' }), phoneDark = make({ layout: 'mobile', theme: 'dark' });
+  if (bgOf(wideDark).getAttribute('style') === bgOf(phoneDark).getAttribute('style')) throw new Error('phone layout needs its own (portrait) default background');
   const custom = make({ bg_image: '/local/room.jpg', bg_blur: 20, bg_dim: 30 });
   const customStyle = bgOf(custom).getAttribute('style');
   if (!customStyle.includes('url(/local/room.jpg)') || !customStyle.includes('--bgblur:20px') || !customStyle.includes('--bgdim:0.3')) throw new Error('custom background settings were not applied: ' + customStyle);
@@ -713,6 +716,9 @@ for (const key of ['brand_x', 'brand_y', 'header_inner_y', 'signal_x']) if (keys
   const light = make({ theme: 'light' });
   if (!light.shadowRoot.querySelector('ha-card').classList.contains('sh-theme-light')) throw new Error('light card expected');
   if (bgOf(light).getAttribute('style') === bgOf(defaultBg).getAttribute('style')) throw new Error('light theme needs its own default scene');
+  const lightPhone = make({ theme: 'light', layout: 'mobile' }), lightWide = make({ theme: 'light', layout: 'wide' });
+  const uniq = new Set([bgOf(lightPhone), bgOf(lightWide), bgOf(wideDark), bgOf(phoneDark)].map((n) => n.getAttribute('style').match(/url\(([^)]{0,200})/)[1] + n.getAttribute('style').length));
+  if (uniq.size !== 4) throw new Error('expected four distinct default backgrounds, got ' + uniq.size);
   if (previousTheme === null) localStorage.removeItem('smart-heating-card-beta-theme'); else localStorage.setItem('smart-heating-card-beta-theme', previousTheme);
   const editor = document.createElement('smart-heating-card-beta-editor');
   document.body.appendChild(editor);

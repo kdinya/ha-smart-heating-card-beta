@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0 — 2026-12-15
+
+Install through HACS by updating to 0.11.0. No storage migration.
+
+- Default backgrounds are now photos: four WebP images embedded in the card (about 150 KB in total), picked by theme (dark / light) and by layout (wide cards get the horizontal photo, the phone layout gets the vertical one). The old generated SVG scenes are removed.
+- A background image set in the editor ("Власне зображення фону") still takes priority and is used for both layouts and both themes.
+- Default background blur is 2 px (was 8 px) because the photos are already soft. A blur value you set yourself is kept.
+- `tests/card_smoke.mjs` checks that the four defaults are distinct.
+
 ## 0.10.4 — 2026-12-15
 
 Install through HACS by updating to 0.10.4. No storage migration. A custom background image you set in the editor is not affected.
