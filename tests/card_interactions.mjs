@@ -71,6 +71,23 @@ const expectNone = label => { const got = take(); if (got.length) throw new Erro
 let checked = 0;
 const ok = () => { checked += 1; };
 
+// ---- theme toggle: update theme tokens in place so CSS transitions can run ----
+{
+  const dialBefore = $('.dial');
+  const toggleBefore = $('[data-theme-toggle]');
+  if (!toggleBefore) throw new Error('theme toggle missing');
+  await click(toggleBefore);
+  if (!$('ha-card').classList.contains('sh-theme-light')) throw new Error('theme toggle did not apply light theme');
+  card.render();
+  if ($('.dial') !== dialBefore || $('[data-theme-toggle]') !== toggleBefore) throw new Error('theme toggle rebuilt the card DOM instead of transitioning in place');
+  if (toggleBefore.getAttribute('aria-label') !== 'Switch to dark theme') throw new Error('theme toggle aria label was not updated');
+  if (localStorage.getItem('smart-heating-card-beta-theme') !== 'light') throw new Error('theme choice was not saved in beta storage');
+  await click(toggleBefore);
+  if (!$('ha-card').classList.contains('sh-theme-dark')) throw new Error('theme toggle did not return to dark theme');
+  if ($('.dial') !== dialBefore || $('[data-theme-toggle]') !== toggleBefore) throw new Error('theme return rebuilt the card DOM');
+  ok();
+}
+
 // ---- screen: -/+ ----
 await click('.adjust button[data-delta^="-"]'); expectCall('minus', 'climate', 'set_temperature', { entity_id: ENTITY, temperature: 21.5 }); ok();
 await click('.adjust button:not([data-delta^="-"])'); expectCall('plus', 'climate', 'set_temperature', { temperature: 22.5 }); ok();

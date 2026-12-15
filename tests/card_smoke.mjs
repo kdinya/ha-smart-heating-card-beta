@@ -58,6 +58,7 @@ bare.setConfig({ type: 'custom:smart-heating-card-beta', entity: 'climate.smart_
 bare.hass = hass;
 const bareHtml = bare.shadowRoot.innerHTML;
 if (!bare.shadowRoot.querySelector('ha-card').classList.contains('sh-theme-dark')) throw new Error('dark theme should be the reference-aligned default');
+if (!bare.shadowRoot.querySelector('[data-theme-toggle]')) throw new Error('theme toggle must not depend on an outage sensor');
 const bareCardStyle = bare.shadowRoot.querySelector('ha-card').getAttribute('style');
 if (!bareCardStyle.includes('--card-ratio:1.64')) throw new Error('default card ratio should match the supplied reference');
 if (!bareCardStyle.includes('--sh-display-font:') || !bareCardStyle.includes('--sh-temp-size:clamp(34px,14cqw,130px)')) throw new Error('thermostat design tokens were not applied');
@@ -67,6 +68,17 @@ document.body.appendChild(lightDefaultCheck);
 lightDefaultCheck.setConfig({ type: 'custom:smart-heating-card-beta', entity: 'climate.smart_heating', theme: 'light' });
 lightDefaultCheck.hass = hass;
 if (!lightDefaultCheck.shadowRoot.querySelector('ha-card').classList.contains('sh-theme-light')) throw new Error('explicit light theme config should remain available');
+const themeCss = lightDefaultCheck.shadowRoot.querySelector('style[data-design-tokens]')?.textContent || '';
+if (!themeCss.includes('.sh-theme-light .brand') || !themeCss.includes('.sh-theme-light .control-panel')) throw new Error('light theme glass header/panel styles are missing');
+if (!themeCss.includes('prefers-reduced-motion:reduce') || !themeCss.includes('transition:background .45s ease')) throw new Error('theme transition or reduced-motion support is missing');
+const legacy = document.createElement('smart-heating-card-beta');
+document.body.appendChild(legacy);
+legacy.setConfig({ type: 'custom:smart-heating-card-beta', entity: 'climate.smart_heating', 'header_inner_y': -12, 'brand-x': 11, brand_y: -7, room_int_visible: false });
+legacy.hass = hass;
+const legacyStyle = legacy.shadowRoot.querySelector('ha-card').getAttribute('style');
+for (const pair of ['--header-inner-y:-12', '--brand-x:11', '--brand-y:-7']) if (!legacyStyle.includes(pair)) throw new Error(`legacy YAML layout key/alias not applied: ${pair}`);
+if (legacy.shadowRoot.querySelector('.temp-int')?.style.display !== 'none') throw new Error('room_int_visible YAML setting was not applied');
+if (!legacy.shadowRoot.querySelector('.humidity-value')?.textContent.includes('48')) throw new Error('humidity integration attribute fallback missing');
 for (const needle of ['17.2', '2.1']) {
   if (!bareHtml.includes(needle)) throw new Error(`weather attribute fallback missing: ${needle}`);
 }
@@ -152,6 +164,7 @@ for (const prefix of [...groups, ...items]) {
   }
 }
 if (missing.length) throw new Error('config keys not exposed in the editor: ' + missing.join(', '));
+for (const key of ['brand_x', 'brand_y', 'header_inner_y', 'signal_x']) if (keys.has(key)) throw new Error(`header-only YAML key unexpectedly exposed in editor: ${key}`);
 
 editor.shadowRoot.getElementById('panel_gap').value = '3';
 editor.shadowRoot.getElementById('panel_gap').dispatchEvent(new window.Event('input', { bubbles: true }));
@@ -435,9 +448,10 @@ if (editor.config.panel_gap !== 3) throw new Error('slider did not write config'
   document.body.appendChild(oc);
   oc.setConfig({ type: 'custom:smart-heating-card-beta', entity: 'climate.smart_heating', language: 'uk' });
   const sq = sel => oc.shadowRoot.querySelector(sel);
-  // no outage sensor: no status icons, centre button inactive but clickable
+  // no outage sensor: no outage/pre-heat icons, but the theme switch remains reachable
   oc.hass = mk({});
-  if (sq('.sh-status')) throw new Error('status icons shown without an outage sensor');
+  if (sq('.sh-status-icon')) throw new Error('outage status icons shown without an outage sensor');
+  if (!sq('[data-theme-toggle]')) throw new Error('theme toggle missing without an outage sensor');
   const fire = sq('[data-outage-btn]');
   if (!fire || fire.classList.contains('active') || /pointer-events:\s*none/.test(fire.outerHTML)) throw new Error('centre button should be clickable');
   fire.click();

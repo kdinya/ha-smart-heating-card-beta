@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Stage C
+
+- Split the standalone render shell into explicit header, dial, weather, connection and bottom-rail helpers; the HACS root artifact and `www/` mirror contract remain unchanged.
+- Applied the white reference treatment to header capsules, weather/connection blocks and the bottom rail alongside the graphite theme, with in-place 450 ms transitions and `prefers-reduced-motion` support.
+- Added behavior tests for header YAML aliases, YAML-only temperature visibility, theme persistence and no-DOM-rebuild theme toggles.
+- Removed the unused editor text-field helper and unreachable connection-section guard without deleting runtime compatibility settings.
+
 ## 0.3.0 — 2026-12-15
 
 - Completed Stage B with a centralized design-token table for typography, accent colors, shells, glass surfaces, spacing, radii and the thermostat display.
