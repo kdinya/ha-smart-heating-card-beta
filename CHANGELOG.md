@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.1 — 2026-12-15
+
+Central dial polish. Install through HACS by updating to 0.5.1.
+
+- Dial digits use the original 7-segment font again (`fonts/7segment.woff`); the broken embedded copy is fixed, so the font also loads outside HACS. DSEG7 removed. Digit sizes re-tuned to the reference.
+- −/+ buttons get the reference gradient (warm grey highlight top-left to near-black), thinner and larger glyphs.
+- Every dial element follows its editor settings again: whole centre group, dial, current temperature (position, size, decimal size, unit size, digit spacing), target temperature (incl. optional °C and its gap), −/+ buttons (position, size, gap, diameter, icon size).
+- New editor block "Блок увімкнення / вимкнення світла": show/hide plus position and size (`power_visible`, `power_x`, `power_y`, `power_s`).
+- Editor: "Вся центральна частина" moved from the layout section into "Центральна частина"; animations stay under "Зовнішній вигляд".
+- Default `room_decimal_size` is now 0.8.
+
 ## 0.5.0 — 2026-12-15
 
 Reference design step D3 (central dial). Install through HACS by updating to 0.5.0.
