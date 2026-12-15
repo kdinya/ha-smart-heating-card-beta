@@ -1,0 +1,6 @@
+{
+  "name": "Smart Heating Card Beta",
+  "filename": "smart-heating-card-beta.js",
+  "render_readme": true,
+  "homeassistant": "2024.11.0"
+}
