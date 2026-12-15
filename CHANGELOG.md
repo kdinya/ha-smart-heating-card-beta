@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.1 — 2026-12-15
+
+Install through HACS by updating to 0.10.1. No storage migration: every saved value keeps its look.
+
+- "Opacity of all blocks" and "Panel opacity" now cover the whole range: 0 % fully opaque, 50 % the usual glass, 100 % fully transparent. Before, the solid end was only the glass look, so the blocks and the panel could be made transparent but never opaque. Stored values 0–1 look exactly as before; new values above 1 (up to 2) add a solid fill. A slider that showed 0 % now shows 50 % (same look).
+- `tests/controls_regression.mjs` checks the three slider positions and the generated `--blk-solid` / `--pnl-solid` values.
+
 ## 0.10.0 — 2026-12-15
 
 Install through HACS by updating to 0.10.0. No storage migration. New optional key `send_delay` (ms, default 800).

@@ -29,8 +29,8 @@ const sliders = [...R().querySelectorAll('input[type=range]')];
 if (sliders.length < 50) fail('editor: too few sliders rendered: ' + sliders.length);
 if (R().getElementById('card_radius').value !== '20') fail('card_radius should show 20, got ' + R().getElementById('card_radius').value); ok();
 if (R().getElementById('lb_width').value !== '30') fail('lb_width should show 30'); ok();
-if (R().getElementById('blocks_opacity').value !== '30') fail('blocks opacity 0.7 should show 30 % transparency, got ' + R().getElementById('blocks_opacity').value); ok();
-if (R().getElementById('panel_opacity').value !== '0') fail('panel opacity 1 should show 0 %'); ok();
+if (R().getElementById('blocks_opacity').value !== '65') fail('blocks opacity 0.7 should show 65 % transparency, got ' + R().getElementById('blocks_opacity').value); ok();
+if (R().getElementById('panel_opacity').value !== '50') fail('panel opacity 1 (the usual glass) should show 50 %'); ok();
 // every slider shows its configured or default value, inside its range
 for (const sl of sliders) {
   const v = Number(sl.value), min = Number(sl.min), max = Number(sl.max);
@@ -49,7 +49,15 @@ const s0 = Number(R().getElementById('climate_s').value);
 await tap('climate_s', 1, 2);
 if (Math.abs(cfg.climate_s - (s0 + 0.02)) > 1e-9) fail(`size + twice from ${s0} should give ${s0 + 0.02}, got ` + cfg.climate_s); ok();
 await tap('blocks_opacity', 1, 2);
-if (Math.abs(cfg.blocks_opacity - 0.68) > 1e-9) fail('transparency +2 % should store opacity 0.68, got ' + cfg.blocks_opacity); ok();
+if (Math.abs(cfg.blocks_opacity - 0.66) > 1e-9) fail('transparency +2 % should store opacity 0.66, got ' + cfg.blocks_opacity); ok();
+// 0.10.1: the opacity sliders reach fully opaque (0 %) and fully transparent (100 %); 50 % is the usual glass
+for (const key of ['blocks_opacity', 'panel_opacity']) {
+  for (const [shown, stored] of [['0', 2], ['50', 1], ['100', 0]]) {
+    const el = R().getElementById(key); el.value = shown; el.dispatchEvent(new window.Event('change', { bubbles: true })); await wait(5);
+    if (cfg[key] !== stored) fail(`${key}: slider ${shown} % should store ${stored}, got ${cfg[key]}`); ok();
+    if (R().getElementById(key).value !== shown) fail(`${key}: slider should keep showing ${shown} %`); ok();
+  }
+}
 // drag: input is lazy, release commits; HA's echo of the same config must not rebuild the editor
 const rr = R().getElementById('row_offset_y'); const before = R().firstChild;
 rr.value = '12.5'; rr.dispatchEvent(new window.Event('input', { bubbles: true })); await wait(160);
@@ -101,6 +109,15 @@ const temps = calls.filter(c => c[1] === 'set_temperature').map(c => c[2].temper
 if (temps.join() !== '22.8,23.6,24.4') fail('schedule target + taps should add up, got ' + temps.join()); ok();
 for (let i = 0; i < 3; i++) { $('[data-eco-temp-step="0.1"]').click(); await wait(2); }
 if (last('set_eco_temperature').temperature !== 18.3) fail('3 quick eco + should send 18.3, got ' + last('set_eco_temperature').temperature); ok();
+// 0.10.1: stored 0..1 keeps the old glass look, above 1 a solid fill grows to fully opaque
+for (const [v, o, s] of [[0, 0, 0], [0.5, 0.5, 0], [1, 1, 0], [1.5, 1, 0.5], [2, 1, 1], [9, 1, 1]]) {
+  card.setConfig({ type: 'custom:smart-heating-card-beta', entity: ENTITY, language: 'en', blocks_opacity: v, panel_opacity: v });
+  card.hass = mk(); card.render(); await wait(20);
+  const st = card.shadowRoot.querySelector('ha-card').getAttribute('style') || '';
+  const b = st.match(/--blk-o:([0-9.]+);--blk-solid:([0-9.]+)/), p = st.match(/--pnl-o:([0-9.]+);--pnl-solid:([0-9.]+)/);
+  if (!b || Number(b[1]) !== o || Number(b[2]) !== s) fail(`blocks_opacity ${v} should give --blk-o ${o} / --blk-solid ${s}, got ${b && b.slice(1)}`); ok();
+  if (!p || Number(p[1]) !== o || Number(p[2]) !== s) fail(`panel_opacity ${v} should give --pnl-o ${o} / --pnl-solid ${s}, got ${p && p.slice(1)}`); ok();
+}
 console.log(`controls regression: ${checks} checks OK`);
 console.log('CONTROLS OK');
 process.exit(0);
