@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.3 — 2026-12-15
+
+Install through HACS by updating to 0.10.3. No storage migration.
+
+- Central dial matches the reference design more closely: a thicker, darker gunmetal ring (the orange arc is the same thickness), no black gap between the ring and the dial face, a thinner face edge line, and heavier digits.
+- Default size of the decimal part of the room temperature is 0.66 (was 0.8), as in the design. A value you already set in the editor is kept.
+
 ## 0.10.2 — 2026-12-15
 
 Install through HACS by updating to 0.10.2. No storage migration.

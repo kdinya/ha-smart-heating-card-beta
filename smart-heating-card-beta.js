@@ -1,5 +1,5 @@
 /* Smart Heating Card Beta 0.7.0 — reference-aligned graphite glass controller */
-const SH_VERSION = '0.10.2';
+const SH_VERSION = '0.10.3';
 const SH_CANVAS_W = 1280;
 /* 0.8.0: narrow screens are drawn on a fixed 400 × 852 px phone canvas and scaled to the card width. */
 /* 0.9.0: realistic GPU-only dial flame, block/panel opacity, phone dial spacing, taps pass through side blocks to the −/+ buttons. */
@@ -174,7 +174,7 @@ const SH_DEFAULTS = {
   dial_x: 0, dial_y: -20, dial_s: 0.62,
   room_x: 0, room_y: -9.5, room_s: 0.95,
   room_int_visible: true, room_dec_visible: true, room_unit_visible: true,
-  room_letter_spacing: 3.5, room_decimal_size: 0.8, room_unit_size: 0.95,
+  room_letter_spacing: 3.5, room_decimal_size: 0.66, room_unit_size: 0.95,
   target_x: 0, target_y: 23.5, target_s: 2.01,
   target_dec_visible: true, target_unit_visible: false, target_unit_gap: 4,
   target_letter_spacing: 2, target_decimal_size: 0.85, target_unit_size: 0.25,
@@ -1196,15 +1196,15 @@ ha-card .center.group-climate .dial.rd:before,ha-card .center.group-climate .dia
 ha-card .center.group-climate .dial.rd:not(.rd-fx) .dial-fx{display:none!important}ha-card .center.group-climate .dial.rd .flame-effect{z-index:1}
 .dial.rd .rd-bezel{position:absolute;inset:0;border-radius:50%;z-index:0;pointer-events:none}
 .dial.rd .rd-bezel>i{position:absolute;display:block;border-radius:50%}
-.dial.rd .rd-metal{inset:0;background:conic-gradient(from 0deg,#9aa9b8 0deg,#6b7a89 40deg,#3b4652 95deg,#56636f 140deg,#2c3540 190deg,#46525e 250deg,#7d8b99 320deg,#9aa9b8 360deg);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - var(--rd) * .052),#000 calc(100% - var(--rd) * .052 + 1px));mask:radial-gradient(closest-side,transparent calc(100% - var(--rd) * .052),#000 calc(100% - var(--rd) * .052 + 1px));box-shadow:0 calc(var(--rd) * .02) calc(var(--rd) * .05) #000a}
-.dial.rd .rd-metal:after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(closest-side,transparent calc(100% - var(--rd) * .052),#ffffff40 calc(100% - var(--rd) * .050),transparent calc(100% - var(--rd) * .042),transparent calc(100% - var(--rd) * .006),#ffffff55 calc(100% - var(--rd) * .003),transparent 100%)}
+.dial.rd .rd-metal{inset:0;background:conic-gradient(from 0deg,#8d96a0 0deg,#68727d 40deg,#444d57 95deg,#363e47 140deg,#242b32 190deg,#3a434c 250deg,#6b7580 320deg,#8d96a0 360deg);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - var(--rd) * .068),#000 calc(100% - var(--rd) * .068 + 1px));mask:radial-gradient(closest-side,transparent calc(100% - var(--rd) * .068),#000 calc(100% - var(--rd) * .068 + 1px));box-shadow:0 calc(var(--rd) * .02) calc(var(--rd) * .05) #000a}
+.dial.rd .rd-metal:after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(closest-side,transparent calc(100% - var(--rd) * .068),#ffffff1f calc(100% - var(--rd) * .066),transparent calc(100% - var(--rd) * .055),transparent calc(100% - var(--rd) * .006),#ffffff4d calc(100% - var(--rd) * .003),transparent 100%)}
 .dial.rd .rd-arc{inset:0;filter:drop-shadow(0 0 calc(var(--rd) * .008) #ff9a2a) drop-shadow(0 0 calc(var(--rd) * .03) #ff7a00cc) drop-shadow(0 0 calc(var(--rd) * .07) #ff6a0077);transition:opacity .45s ease}
 .dial.rd .rd-arc>b{position:absolute;inset:0;border-radius:50%}
-.dial.rd .rd-arc-fill{background:conic-gradient(from 228deg,#ff6200 0deg,#ff7a0a 40deg,#ff8f1c 95deg,#ffa333 140deg,#ffad3d 151.5deg,transparent 152deg);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - var(--rd) * .053),#000 calc(100% - var(--rd) * .052 + 1px));mask:radial-gradient(closest-side,transparent calc(100% - var(--rd) * .053),#000 calc(100% - var(--rd) * .052 + 1px))}
-.dial.rd .rd-arc-edge{background:conic-gradient(from 228deg,#ffb04d 0deg,#ffd27e 70deg,#ffe2a6 151deg,transparent 152deg);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - var(--rd) * .053),#000 calc(100% - var(--rd) * .043),#000 calc(100% - var(--rd) * .036),transparent calc(100% - var(--rd) * .026));mask:radial-gradient(closest-side,transparent calc(100% - var(--rd) * .053),#000 calc(100% - var(--rd) * .043),#000 calc(100% - var(--rd) * .036),transparent calc(100% - var(--rd) * .026));opacity:.9}
+.dial.rd .rd-arc-fill{background:conic-gradient(from 228deg,#ff6200 0deg,#ff7a0a 40deg,#ff8f1c 95deg,#ffa333 140deg,#ffad3d 151.5deg,transparent 152deg);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - var(--rd) * .069),#000 calc(100% - var(--rd) * .068 + 1px));mask:radial-gradient(closest-side,transparent calc(100% - var(--rd) * .069),#000 calc(100% - var(--rd) * .068 + 1px))}
+.dial.rd .rd-arc-edge{background:conic-gradient(from 228deg,#ffb04d 0deg,#ffd27e 70deg,#ffe2a6 151deg,transparent 152deg);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - var(--rd) * .069),#000 calc(100% - var(--rd) * .056),#000 calc(100% - var(--rd) * .047),transparent calc(100% - var(--rd) * .034));mask:radial-gradient(closest-side,transparent calc(100% - var(--rd) * .069),#000 calc(100% - var(--rd) * .056),#000 calc(100% - var(--rd) * .047),transparent calc(100% - var(--rd) * .034));opacity:.9}
 .dial.rd.rd-off .rd-arc{opacity:0}
-.dial.rd .rd-groove{inset:5%;background:#06080b;box-shadow:inset 0 0 calc(var(--rd) * .012) #000}
-.dial.rd .rd-face{inset:7.7%;background:linear-gradient(218deg,#33373d 0%,#2a2e34 24%,#1d2025 41%,#141619 41.4%,#101215 62%,#0b0d10 100%);box-shadow:0 0 0 calc(var(--rd) * .004) #b9c3cc,0 0 0 calc(var(--rd) * .008) #1a1f25,inset 0 0 calc(var(--rd) * .06) #000,inset 0 calc(var(--rd) * .006) calc(var(--rd) * .01) #ffffff14}
+.dial.rd .rd-groove{inset:6.5%;background:#06080b;box-shadow:inset 0 0 calc(var(--rd) * .012) #000}
+.dial.rd .rd-face{inset:7.2%;background:linear-gradient(218deg,#33373d 0%,#2a2e34 24%,#1d2025 41%,#141619 41.4%,#101215 62%,#0b0d10 100%);box-shadow:0 0 0 calc(var(--rd) * .003) #7d8791,0 0 0 calc(var(--rd) * .006) #12161a,inset 0 0 calc(var(--rd) * .06) #000,inset 0 calc(var(--rd) * .006) calc(var(--rd) * .01) #ffffff14}
 ha-card.sh-theme-light .dial.rd .rd-metal{background:conic-gradient(from 0deg,#f7f9fb 0deg,#d4dade 45deg,#a7b0b8 100deg,#c8ced3 150deg,#9aa3ab 200deg,#bfc6cc 260deg,#e9edf0 320deg,#f7f9fb 360deg);box-shadow:0 calc(var(--rd) * .02) calc(var(--rd) * .05) #64748b66}
 ha-card.sh-theme-light .dial.rd .rd-groove{background:#2a3037}
 ha-card .center.group-climate .dial.rd .dial-content{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;padding:0!important;z-index:3!important;pointer-events:none}
@@ -1221,14 +1221,14 @@ ha-card .center.group-climate .dial.rd .power-times.pt-on .pt-clock{color:#7ef0a
 ha-card .center.group-climate .dial.rd .power-times.pt-off .pt-label svg{color:#fbbf24!important}
 ha-card .center.group-climate .dial.rd .power-times.pt-off .pt-time{color:#fde68a!important;background:linear-gradient(180deg,#4a3a0fe6,#30250ae6)!important;box-shadow:inset 0 0 0 calc(var(--rd) * .0045) #f5b82e,0 0 calc(var(--rd) * .025) #f59e0b88,inset 0 0 calc(var(--rd) * .02) #f59e0b55!important}
 /* Room temperature: large 7-segment digits, smaller decimal, small degree mark at the baseline. */
-ha-card .center.group-climate .dial.rd .temp{position:absolute!important;left:50%!important;top:50%!important;transform:translate(calc(-50% + var(--rd) * .035),-50%)!important;margin:0!important;display:flex!important;align-items:flex-end;white-space:nowrap;font-family:'7segment',monospace!important;font-weight:normal!important;font-size:calc(var(--rd) * .385)!important;line-height:1!important;letter-spacing:0!important;color:#fbfcfd!important;-webkit-text-stroke:.012em #fbfcfd;text-shadow:0 0 calc(var(--rd) * .012) #ffffff59,0 calc(var(--rd) * .004) calc(var(--rd) * .01) #000!important}
+ha-card .center.group-climate .dial.rd .temp{position:absolute!important;left:50%!important;top:50%!important;transform:translate(calc(-50% + var(--rd) * .035),-50%)!important;margin:0!important;display:flex!important;align-items:flex-end;white-space:nowrap;font-family:'7segment',monospace!important;font-weight:normal!important;font-size:calc(var(--rd) * .385)!important;line-height:1!important;letter-spacing:0!important;color:#fbfcfd!important;-webkit-text-stroke:.022em #fbfcfd;text-shadow:0 0 calc(var(--rd) * .012) #ffffff59,0 calc(var(--rd) * .004) calc(var(--rd) * .01) #000!important}
 ha-card .center.group-climate .dial.rd .temp .temp-int{letter-spacing:.02em!important}
 ha-card .center.group-climate .dial.rd .temp .temp-dec{font-size:.6em!important;letter-spacing:0!important;margin-left:-.06em}
 ha-card .center.group-climate .dial.rd .temp .temp-unit{display:inline-block!important;width:calc(var(--rd) * .086)!important;height:calc(var(--rd) * .078)!important;font-size:0!important;line-height:0!important;color:transparent!important;margin:0 0 calc(var(--rd) * .006) calc(var(--rd) * .03)!important;vertical-align:baseline!important;background:#fbfcfd;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 40'%3E%3Cpath d='M0 0h13v13H0z M4.3 4.3v4.4h4.4V4.3z' fill-rule='evenodd'/%3E%3Cpath d='M18.5 0h25l-5 6h-15z M16 2.2l5.5 5.3v10.3L16 20z M16 20l5.5 2.2v10.3L16 37.8z M23.5 34h15l5 6h-25z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 40'%3E%3Cpath d='M0 0h13v13H0z M4.3 4.3v4.4h4.4V4.3z' fill-rule='evenodd'/%3E%3Cpath d='M18.5 0h25l-5 6h-15z M16 2.2l5.5 5.3v10.3L16 20z M16 20l5.5 2.2v10.3L16 37.8z M23.5 34h15l5 6h-25z'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 calc(var(--rd) * .006) #ffffff66)}
 ha-card .center.group-climate .dial.rd .temp .sh-dots{height:auto}
 /* Target temperature between the two round buttons. */
 ha-card .center.group-climate .dial.rd .target{position:absolute!important;left:0!important;right:0!important;top:80%!important;bottom:auto!important;transform:translateY(-50%)!important;margin:0!important;text-align:center!important;line-height:1!important}
-ha-card .center.group-climate .dial.rd .target strong{display:inline-block!important;margin:0!important;font-family:'7segment',monospace!important;font-weight:normal!important;font-size:calc(var(--rd) * .165)!important;line-height:1!important;letter-spacing:.04em!important;color:#f7f9fb!important;-webkit-text-stroke:.014em #f7f9fb;text-shadow:0 0 calc(var(--rd) * .01) #ffffff4d!important}
+ha-card .center.group-climate .dial.rd .target strong{display:inline-block!important;margin:0!important;font-family:'7segment',monospace!important;font-weight:normal!important;font-size:calc(var(--rd) * .165)!important;line-height:1!important;letter-spacing:.04em!important;color:#f7f9fb!important;-webkit-text-stroke:.022em #f7f9fb;text-shadow:0 0 calc(var(--rd) * .01) #ffffff4d!important}
 ha-card .center.group-climate .dial.rd .target .target-dec{font-size:1em!important;letter-spacing:.04em!important}
 ha-card .center.group-climate .dial.rd .target .target-unit{font:400 calc(var(--target-unit-size,.25) * 1.6em)/1 Arial,Helvetica,sans-serif!important;margin-left:var(--target-unit-gap,4px)!important;vertical-align:top!important;letter-spacing:0!important}
 /* −/+ buttons: dark disc, orange ring and glow. */
@@ -1246,7 +1246,7 @@ ha-card .center.group-climate .dial.rd .adjust button svg{stroke-width:2.3}
 /* 0.5.1: editor position/size for every element inside the dial, relative to the reference defaults. */
 ha-card .center.group-climate .dial.rd .temp{transform:translate(calc(-50% + var(--rd) * .035 + var(--room-x,0) * var(--rd) / 100),calc(-50% + (var(--room-y,-9.5) + 9.5) * var(--rd) / 100)) scale(calc(var(--room-s,.95) / .95))!important}
 ha-card .center.group-climate .dial.rd .temp .temp-int{letter-spacing:calc(.07em + var(--room-letter-spacing,3.5px) - 3.5px)!important}
-ha-card .center.group-climate .dial.rd .temp .temp-dec{font-size:calc(var(--room-decimal-size,.8) * 1em)!important}
+ha-card .center.group-climate .dial.rd .temp .temp-dec{font-size:calc(var(--room-decimal-size,.66) * 1em)!important}
 ha-card .center.group-climate .dial.rd .temp .temp-unit{transform:scale(calc(var(--room-unit-size,.95) / .95));transform-origin:left bottom}
 ha-card .center.group-climate .dial.rd .target{transform:translateY(-50%) translate(calc(var(--target-x,0) * var(--rd) / 100),calc((var(--target-y,23.5) - 23.5) * var(--rd) / 100)) scale(calc(var(--target-s,2.01) / 2.01))!important}
 ha-card .center.group-climate .dial.rd .target strong{letter-spacing:calc(.08em + var(--target-letter-spacing,2px) - 2px)!important}
