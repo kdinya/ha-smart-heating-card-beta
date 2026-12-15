@@ -1,5 +1,6 @@
 /* Smart Heating Card Beta 0.7.0 — reference-aligned graphite glass controller */
-const SH_VERSION = '0.7.0';
+const SH_VERSION = '0.7.1';
+const SH_CANVAS_W = 1280;
 const SH_DESIGN_TOKENS = Object.freeze({
   shared: Object.freeze({
     font: 'Arial,Helvetica,sans-serif',
@@ -191,7 +192,11 @@ const SH_DEFAULTS = {
   right_x: 0, right_y: 0, right_s: 1, rb_width: 28.6, rb_gap: 1.1, rb_spacing: 1.9, rb_radius: 1.8,
   clock_visible: true, rb_date_visible: true, rb_signal_visible: true, scheme_visible: true, extra_visible: false,
   rb_clock_h: 170, rb_humidity_h: 143, rb_scheme_h: 318, rb_extra_h: 110,
-  rb_clock_x: 0, rb_clock_y: 0, rb_clock_s: 1, rb_extra_x: 0, rb_extra_y: 0, rb_extra_s: 1};
+  rb_clock_x: 0, rb_clock_y: 0, rb_clock_s: 1, rb_extra_x: 0, rb_extra_y: 0, rb_extra_s: 1,
+  /* D6: column heights (% of the card height), per-block title / value text size, bottom panel corner radius and button gap. */
+  lb_height: 67.9, rb_height: 68.1, panel_radius: 3.5, panel_btn_gap: 11.3,
+  lb_heat_ts: 1, lb_heat_vs: 1, lb_outdoor_ts: 1, lb_outdoor_vs: 1, lb_wind_ts: 1, lb_wind_vs: 1, lb_rain_ts: 1, lb_rain_vs: 1,
+  rb_clock_ts: 1, rb_clock_vs: 1, rb_humidity_ts: 1, rb_humidity_vs: 1, rb_scheme_ts: 1, rb_scheme_vs: 1};
 /* Groups get a --<id>-x/-y/-s triplet; items are the individual blocks inside them. */
 const SH_GROUPS = ['header', 'weather', 'climate', 'panel'];
 const SH_ITEMS = ['brand', 'brand-icon', 'date', 'clock', 'signal', 'outdoor', 'wind', 'rain', 'dial', 'room', 'target', 'adjust', 'power', 'humidity', 'humidity-int', 'humidity-dec', 'humidity-unit', 'scheme'];
@@ -284,14 +289,15 @@ class SmartHeatingCard extends HTMLElement {
   _flushRender(){if(this._renderFrame){cancelAnimationFrame(this._renderFrame);this._renderFrame=null;this.render();}}
   /* Stage 3.1: write the DOM only when the markup changed; keep the parsed base stylesheet when only the content changed. */
   _setRootHtml(html){const root=this.shadowRoot;if(html===this._lastHtml&&root.firstChild)return false;
-    const cut=html.startsWith('<style>')?html.indexOf('</style>'):-1;const css=cut>0?html.slice(0,cut+8):'';const styleEl=root.firstElementChild;
+    /* D6 perf: every <style> block before <ha-card> is static; keep them all parsed between hass updates. */
+    const at=html.indexOf('<ha-card');const pre=at>0?html.slice(0,at):'';const css=pre.startsWith('<style>')&&/<\/style>\s*$/.test(pre)?pre:'';const styleEl=root.firstElementChild;
     if(this._lastHtml&&this._themeOnlySignature(this._lastHtml)===this._themeOnlySignature(html)){
       const t=document.createElement('template');t.innerHTML=html.slice(css.length);const nextCard=t.content.querySelector('ha-card');const currentCard=root.querySelector('ha-card');
       if(nextCard&&currentCard){currentCard.className=nextCard.className;currentCard.style.cssText=nextCard.style.cssText;const nextBg=nextCard.querySelector('.sh-bg'),currentBg=currentCard.querySelector('.sh-bg');if(nextBg&&currentBg)currentBg.style.cssText=nextBg.style.cssText;const nextToggle=nextCard.querySelector('[data-theme-toggle]');const currentToggle=currentCard.querySelector('[data-theme-toggle]');if(nextToggle&&currentToggle){for(const name of ['aria-label','title'])currentToggle.setAttribute(name,nextToggle.getAttribute(name));const nextSvg=nextToggle.querySelector('svg');const currentSvg=currentToggle.querySelector('svg');if(nextSvg&&currentSvg)currentSvg.innerHTML=nextSvg.innerHTML;}}
       this._lastCss=css;this._lastHtml=html;return false;
     }
-    if(css&&css===this._lastCss&&styleEl&&styleEl.tagName==='STYLE'&&styleEl.hasAttribute('data-sh-base')){while(styleEl.nextSibling)styleEl.nextSibling.remove();const t=document.createElement('template');t.innerHTML=html.slice(css.length);root.appendChild(t.content);}
-    else{root.innerHTML=html;root.firstElementChild?.setAttribute('data-sh-base','');}
+    if(css&&css===this._lastCss&&styleEl&&styleEl.tagName==='STYLE'&&styleEl.hasAttribute('data-sh-base')&&this._cssNodes>0&&root.childNodes.length>=this._cssNodes){while(root.childNodes.length>this._cssNodes)root.lastChild.remove();const t=document.createElement('template');t.innerHTML=html.slice(css.length);root.appendChild(t.content);}
+    else{root.innerHTML=html;root.firstElementChild?.setAttribute('data-sh-base','');this._cssNodes=[...root.childNodes].findIndex(n=>n.nodeName==='HA-CARD');}
     this._lastCss=css;this._lastHtml=html;return true;}
   _themeOnlySignature(html){
     let normalized=html.replace(/(<ha-card class=")([^"]*)(" style=")([^"]*)(")/,(_all,a,classes,b,style,c)=>{
@@ -363,8 +369,17 @@ class SmartHeatingCard extends HTMLElement {
       },{threshold:[0,0.1,1.0]});
       this._observer.observe(this);
     }catch(e){}
-    try{if(typeof ResizeObserver==='function'){this._lbResize=new ResizeObserver(()=>this._scheduleLeftLayout());this._lbResize.observe(this);}}catch(e){}
+    try{if(typeof ResizeObserver==='function'){this._lbResize=new ResizeObserver(()=>{this._syncScale();this._scheduleLeftLayout();});this._lbResize.observe(this);}}catch(e){}
+    this._syncScale();this._syncLite();
   }
+  /* D6: the landscape layout is drawn on a fixed 1280 px design canvas and scaled to the card width,
+     so the editor preview and the dashboard show identical proportions, text sizes and positions. */
+  _syncScale(){const w=this.getBoundingClientRect?.().width||0;if(!w)return;const k=Math.round(w/SH_CANVAS_W*10000)/10000;if(k===this._shK)return;this._shK=k;this.style.setProperty('--sh-k',String(k));}
+  /* D6: inside the card editor preview the heavy effects (blur, glow animations, transitions) are switched off. */
+  set preview(v){this._preview=Boolean(v);this._syncLite();}
+  get preview(){return Boolean(this._preview);}
+  _inEditor(){let n=this;for(let i=0;i<12&&n;i++){const tag=(n.tagName||'').toLowerCase();if(tag==='hui-card-preview'||tag==='hui-dialog-edit-card'||tag==='hui-card-element-editor')return true;n=n.parentNode||n.host;}return false;}
+  _syncLite(){const lite=this._preview||this._inEditor();this.classList.toggle('sh-lite',lite);}
   /* Stage 3.5: CSS animations (flame, dots, alerts) stop while the card is not visible. */
   _syncPaused(){const hidden=(typeof document!=='undefined'&&document.hidden)||Boolean(this._isLowVisibility);this.classList.toggle('sh-paused',hidden);}
   disconnectedCallback(){
@@ -555,8 +570,8 @@ class SmartHeatingCard extends HTMLElement {
     const {powerIcon,outdoorVisible,outdoor,isLabelOn,getLabel,tr,windVisible,wind,rainVisible,rain,rainIcon,outageStatus}=view;
     const c=this.config||{},N=k=>this._lbNum(k),cl=(k,lo,hi)=>SH_CLAMP(N(k),lo,hi,SH_DEFAULTS[k]);
     const paths=this._lbPaths||{};
-    const block=(key,visible,inner)=>{const d=paths[key];const pv=`--lb-h:${cl('lb_'+key+'_h',20,400)};--lb-x:${N('lb_'+key+'_x')};--lb-y:${N('lb_'+key+'_y')};--lb-s:${SH_CLAMP(N('lb_'+key+'_s'),.25,4,1)}`;
-      return `<div class="lb lb-${key}${d?' lb-shaped':''}" data-lb="${key}" style="${pv}${visible?'':';display:none'}"><div class="lb-glass"${d?` style="clip-path:path('${d}')"`:''}></div><svg class="lb-edge" aria-hidden="true"><defs><linearGradient id="lbs-${key}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" class="lb-s0"/><stop offset="1" class="lb-s1"/></linearGradient><filter id="lbb-${key}" filterUnits="userSpaceOnUse" x="-300" y="-300" width="3000" height="3000"><feGaussianBlur stdDeviation="9"/></filter><mask id="lbm-${key}" maskUnits="userSpaceOnUse" x="-300" y="-300" width="3000" height="3000"><rect x="-300" y="-300" width="3000" height="3000" fill="#fff"/><path class="lb-p" d="${d||''}" fill="#000"/></mask></defs><path class="lb-p lb-sh" d="${d||''}" filter="url(#lbb-${key})" mask="url(#lbm-${key})" transform="translate(0 7)"/><path class="lb-p lb-line" d="${d||''}" stroke="url(#lbs-${key})"/></svg><div class="lb-in">${inner}</div></div>`;};
+    const block=(key,visible,inner)=>{const d=paths[key];const pv=`--lb-h:${cl('lb_'+key+'_h',20,400)};--lb-x:${N('lb_'+key+'_x')};--lb-y:${N('lb_'+key+'_y')};--lb-s:${SH_CLAMP(N('lb_'+key+'_s'),.25,4,1)};--lb-ts:${SH_CLAMP(N('lb_'+key+'_ts'),.3,3,1)};--lb-vs:${SH_CLAMP(N('lb_'+key+'_vs'),.3,3,1)}`;
+      return `<div class="lb lb-${key}${d?' lb-shaped':''}" data-lb="${key}" style="${pv}${visible?'':';display:none'}"><div class="lb-glass"${d?` style="clip-path:path('${d}')"`:''}></div><svg class="lb-edge" aria-hidden="true"><defs><linearGradient id="lbs-${key}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" class="lb-s0"/><stop offset="1" class="lb-s1"/></linearGradient><filter id="lbb-${key}" x="-.15" y="-.3" width="1.3" height="1.6"><feGaussianBlur stdDeviation="4.5"/></filter><mask id="lbm-${key}" maskUnits="userSpaceOnUse" x="-60" y="-60" width="900" height="600"><rect x="-60" y="-60" width="900" height="600" fill="#fff"/><path class="lb-p" d="${d||''}" fill="#000"/></mask></defs><path class="lb-p lb-sh" d="${d||''}" filter="url(#lbb-${key})" mask="url(#lbm-${key})" transform="translate(0 3)"/><path class="lb-p lb-line" d="${d||''}" stroke="url(#lbs-${key})"/></svg><div class="lb-in">${inner}</div></div>`;};
     const flame=`<svg class="lb-flame" viewBox="0 0 64 80" aria-hidden="true"><defs><linearGradient id="lbf-o" x1=".2" y1="1" x2=".6" y2="0"><stop offset="0" stop-color="#e8381a"/><stop offset=".45" stop-color="#ff6a1a"/><stop offset=".8" stop-color="#ff9a22"/><stop offset="1" stop-color="#ffc24a"/></linearGradient><linearGradient id="lbf-i" x1=".5" y1="1" x2=".5" y2="0"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff9b2e"/></linearGradient></defs><path fill="url(#lbf-o)" d="M33 2C35 15 46 21 52 33c6 11 6 25-2 35-5 7-12 10-18 10-11 0-22-6-26-18-4-11 0-22 6-30 1 5 3 9 7 11-1-10 2-18 8-24 5-5 8-10 8-15Z"/><path fill="url(#lbf-i)" d="M32 74c-7 0-13-5-13-13 0-7 4-11 8-16 1 4 3 6 6 7-1-6 1-11 5-15 1 6 4 9 7 13 3 4 4 8 2 13-2 7-8 11-15 11Z"/><path fill="#2a1408" opacity=".55" d="M32 70c-4 0-7-3-7-8 0-4 2-7 5-10 0 3 2 5 4 5-1-4 1-7 3-9 1 4 3 6 4 9 1 3 1 6-1 9-2 3-5 4-8 4Z"/></svg>`;
     const heat=`<div class="lb-tile">${flame}</div><div class="lb-brand"><b style="${isLabelOn('title')?'':'visibility:hidden'}">${this.safe(getLabel('title',c.title||'HEAT'))}</b><small style="${isLabelOn('subtitle')?'':'visibility:hidden'}">${this.safe(getLabel('subtitle','GAS BOILER'))}</small></div>${powerIcon?`<div class="lb-power">${powerIcon}</div>`:''}`;
     const metric=(key,icon,label,value)=>`<div class="lb-well">${icon}</div><div class="lb-txt"><label style="${isLabelOn(key)?'':'visibility:hidden'}">${this.safe(getLabel(key,tr(key)))}</label><strong>${value}</strong></div>`;
@@ -567,7 +582,7 @@ class SmartHeatingCard extends HTMLElement {
     const outdoorVal=outdoor==='—'?SH_DOTS:`${this.safe(outdoor)} <em>°C</em>`;
     const windVal=wind==='—'?SH_DOTS:this.safe(wind);
     const rainVal=rain==='—'?SH_DOTS:this.safe(rain);
-    const colVars=`--left-x:${N('left_x')};--left-y:${N('left_y')};--left-s:${SH_CLAMP(N('left_s'),.25,4,1)};--lb-w:${cl('lb_width',10,48)};--lb-sp:${cl('lb_spacing',0,8)};--lb-r:${cl('lb_radius',0,6)}`;
+    const colVars=`--left-x:${N('left_x')};--left-y:${N('left_y')};--left-s:${SH_CLAMP(N('left_s'),.25,4,1)};--lb-w:${cl('lb_width',10,48)};--lb-hh:${cl('lb_height',20,100)};--lb-sp:${cl('lb_spacing',0,8)};--lb-r:${cl('lb_radius',0,6)}`;
     return `<div class="lb-col" style="${colVars}">`
       +block('heat',c.heat_visible!==false,heat)
       +block('outdoor',outdoorVisible,metric('outdoor',tIcon,'outdoor',outdoorVal))
@@ -596,6 +611,7 @@ class SmartHeatingCard extends HTMLElement {
       for(let y=q+2;y<h-q;y+=2)d+=`L${P(f(y))} ${P(y)}`;
       d+=`L${P(f(h-q))} ${P(h-q)}C${P(f(h-K*q))} ${P(h-K*q)} ${P(bx-K*q)} ${P(h)} ${P(bx-q)} ${P(h)}H${P(q)}A${P(q)} ${P(q)} 0 0 1 0 ${P(h-q)}V${P(q)}A${P(q)} ${P(q)} 0 0 1 ${P(q)} 0Z`;
       paths[key]=d;
+      let minX=w;for(let y=0;y<=h;y+=Math.max(1,h/24))minX=Math.min(minX,f(y));el.style.setProperty('--lb-cut',P(Math.max(0,w-minX))+'px');
       const glass=el.querySelector('.lb-glass');if(glass)glass.style.clipPath=`path('${d}')`;
       el.querySelectorAll('.lb-edge .lb-p').forEach(p=>p.setAttribute('d',d));el.classList.add('lb-shaped');
     });
@@ -616,8 +632,8 @@ class SmartHeatingCard extends HTMLElement {
     const c=this.config||{},N=k=>this._lbNum(k),cl=(k,lo,hi)=>SH_CLAMP(N(k),lo,hi,SH_DEFAULTS[k]);
     const paths=this._rbPaths||{};
     const lang=this._language(),locale=SH_DICT[lang]?.locale||'uk-UA',now=new Date();
-    const block=(key,visible,inner,pre)=>{const d=paths[key];const px=pre||'rb_'+key;const pv=`--lb-h:${cl('rb_'+key+'_h',20,400)};--lb-x:${N(px+'_x')};--lb-y:${N(px+'_y')};--lb-s:${SH_CLAMP(N(px+'_s'),.25,4,1)}`;
-      return `<div class="lb rb rb-${key}${d?' lb-shaped':''}" data-rb="${key}" style="${pv}${visible?'':';display:none'}"><div class="lb-glass"${d?` style="clip-path:path('${d}')"`:''}></div><svg class="lb-edge" aria-hidden="true"><defs><linearGradient id="rbs-${key}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" class="lb-s0"/><stop offset="1" class="lb-s1"/></linearGradient><filter id="rbb-${key}" filterUnits="userSpaceOnUse" x="-300" y="-300" width="3000" height="3000"><feGaussianBlur stdDeviation="9"/></filter><mask id="rbm-${key}" maskUnits="userSpaceOnUse" x="-300" y="-300" width="3000" height="3000"><rect x="-300" y="-300" width="3000" height="3000" fill="#fff"/><path class="lb-p" d="${d||''}" fill="#000"/></mask></defs><path class="lb-p lb-sh" d="${d||''}" filter="url(#rbb-${key})" mask="url(#rbm-${key})" transform="translate(0 7)"/><path class="lb-p lb-line" d="${d||''}" stroke="url(#rbs-${key})"/></svg><div class="lb-in">${inner}</div></div>`;};
+    const block=(key,visible,inner,pre)=>{const d=paths[key];const px=pre||'rb_'+key;const pv=`--lb-h:${cl('rb_'+key+'_h',20,400)};--lb-x:${N(px+'_x')};--lb-y:${N(px+'_y')};--lb-s:${SH_CLAMP(N(px+'_s'),.25,4,1)};--lb-ts:${SH_CLAMP(N('rb_'+key+'_ts'),.3,3,1)};--lb-vs:${SH_CLAMP(N('rb_'+key+'_vs'),.3,3,1)}`;
+      return `<div class="lb rb rb-${key}${d?' lb-shaped':''}" data-rb="${key}" style="${pv}${visible?'':';display:none'}"><div class="lb-glass"${d?` style="clip-path:path('${d}')"`:''}></div><svg class="lb-edge" aria-hidden="true"><defs><linearGradient id="rbs-${key}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" class="lb-s0"/><stop offset="1" class="lb-s1"/></linearGradient><filter id="rbb-${key}" x="-.15" y="-.3" width="1.3" height="1.6"><feGaussianBlur stdDeviation="4.5"/></filter><mask id="rbm-${key}" maskUnits="userSpaceOnUse" x="-60" y="-60" width="900" height="600"><rect x="-60" y="-60" width="900" height="600" fill="#fff"/><path class="lb-p" d="${d||''}" fill="#000"/></mask></defs><path class="lb-p lb-sh" d="${d||''}" filter="url(#rbb-${key})" mask="url(#rbm-${key})" transform="translate(0 3)"/><path class="lb-p lb-line" d="${d||''}" stroke="url(#rbs-${key})"/></svg><div class="lb-in">${inner}</div></div>`;};
     const bars=[1,2,3,4].map(n=>`<i class="${signalInfo.bars>=n?'on':''}" style="${signalInfo.bars>=n?`--sig:${signalInfo.color}`:''}"></i>`).join('');
     const clock=`<div class="rb-clock-row"><strong class="rb-time">${this.safe(this._rbTime(locale,now))}</strong><span class="rb-signal" title="${this.safe(signalInfo.title||'')}" style="${c.rb_signal_visible===false?'display:none':''}">${bars}</span></div><span class="rb-date" style="${c.rb_date_visible===false?'display:none':''}">${this.safe(this._rbDate(locale,now))}</span>`;
     const hs=String(humidity),hInt=hs.split('.')[0],hDec=hs.includes('.')?'.'+hs.split('.')[1]:'';
@@ -627,7 +643,7 @@ class SmartHeatingCard extends HTMLElement {
     const icon2=`<svg class="rb-cico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.6" r="7.3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M9.5 2.6h5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M12 2.8v3.4" stroke="currentColor" stroke-width="1.9"/><path d="M18.1 6.4l1.3-1.3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M12 9.4v4.4h3.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="13.8" r="1.2" fill="currentColor"/></svg>`;
     const contact=(n,has,on,alert,icon)=>has?`<div class="rb-contact scheme-card ${on?'active':''}" data-scheme-toggle="${n}" role="button" tabindex="0"><span class="rb-ring">${icon}${alert?`<button class="scheme-alert-btn rb-alert" data-alert-contact="${n}" title="${this.safe(tr('alert_hint'))}">!</button>`:''}</span><span class="rb-clabel scheme-label" style="${isLabelOn('contact'+n)?'':'visibility:hidden'}">${getLabel('contact'+n,tr('contact'+n))}</span></div>`:'';
     const scheme=`<div class="rb-scheme-title scheme-title" style="${isLabelOn('scheme')?'':'visibility:hidden'}">${this.safe(getLabel('scheme',tr('scheme')))}</div><div class="rb-contacts${hasContact1&&hasContact2?'':' rb-single'}">${contact(1,hasContact1,contact1On,alert1,icon1)}${contact(2,hasContact2,contact2On,alert2,icon2)}</div>`;
-    const colVars=`--right-x:${N('right_x')};--right-y:${N('right_y')};--right-s:${SH_CLAMP(N('right_s'),.25,4,1)};--rb-w:${cl('rb_width',10,48)};--rb-sp:${cl('rb_spacing',0,8)};--lb-r:${cl('rb_radius',0,6)}`;
+    const colVars=`--right-x:${N('right_x')};--right-y:${N('right_y')};--right-s:${SH_CLAMP(N('right_s'),.25,4,1)};--rb-w:${cl('rb_width',10,48)};--rb-hh:${cl('rb_height',20,100)};--rb-sp:${cl('rb_spacing',0,8)};--lb-r:${cl('rb_radius',0,6)}`;
     return `<div class="rb-col" style="${colVars}">`
       +block('clock',c.clock_visible!==false,clock)
       +block('humidity',humidityVisible,hum,'humidity')
@@ -654,7 +670,7 @@ class SmartHeatingCard extends HTMLElement {
       for(let y=h-q-2;y>q;y-=2)d+=`L${P(f(y))} ${P(y)}`;
       d+=`L${P(f(q))} ${P(q)}C${P(f(K*q))} ${P(K*q)} ${P(tx+K*q)} 0 ${P(tx+q)} 0Z`;
       paths[key]=d;
-      el.style.setProperty('--rb-inset',P(f(h/2))+'px');
+      el.style.setProperty('--rb-inset',P(f(h/2))+'px');let maxX=0;for(let y=0;y<=h;y+=Math.max(1,h/24))maxX=Math.max(maxX,f(y));el.style.setProperty('--rb-cut',P(maxX)+'px');
       const glass=el.querySelector('.lb-glass');if(glass)glass.style.clipPath=`path('${d}')`;
       el.querySelectorAll('.lb-edge .lb-p').forEach(p=>p.setAttribute('d',d));el.classList.add('lb-shaped');
     });
@@ -804,7 +820,7 @@ class SmartHeatingCard extends HTMLElement {
   </div>
 </section></div>`;}
     const now=new Date();const date=now.toLocaleDateString(locale,{weekday:'short',day:'2-digit',month:'long',year:'numeric'}).toUpperCase(),time=now.toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit'});
-    const cardStyle = `--card-ratio:${cardRatio};${designTokenVars}--screen-ratio:${screenRatio};${groupVars}${itemVars}--room-letter-spacing:${roomLetterSpacing}px;--room-decimal-size:${roomDecimalSize};--room-unit-size:${roomUnitSize};--target-letter-spacing:${targetLetterSpacing}px;--target-decimal-size:${targetDecimalSize};--target-unit-size:${targetUnitSize};--target-unit-gap:${targetUnitGap}px;--adjust-icon-size:${adjustIconSize}px;--row-offset:${rowOffset};--card-radius:${cardRadius}px;--frame-width:${frameWidth};--header-inner-y:${n('header_inner_y')};--brand-group-x:${n('brand_group_x')};--brand-group-y:${n('brand_group_y')};--date-group-x:${n('date_group_x')};--date-group-y:${n('date_group_y')};--line-y:${n('line_y')};--adjust-gap:${adjustGap}px;--adjust-gap-k:${adjustGap/SH_DEFAULTS.adjust_gap};--adjust-btn-k:${buttonSize/SH_DEFAULTS.adjust_button_size};--adjust-icon-k:${adjustIconSize/SH_DEFAULTS.adjust_icon_size};--adjust-button-size:${buttonSize}px;--panel-h:${SH_CLAMP(this.config.panel_h,-20,40,SH_DEFAULTS.panel_h)};--effect-x:${n('effect_x')};--effect-y:${n('effect_y',-2)};--effect-s:${SH_CLAMP(n('effect_s'),.25,2.5,SH_DEFAULTS.effect_s)};--effect-opacity:${SH_CLAMP(n('effect_opacity'),.1,1,SH_DEFAULTS.effect_opacity)};--panel-gap:${SH_CLAMP(n('panel_gap'),0,20,SH_DEFAULTS.panel_gap)};--panel-button-size:${SH_CLAMP(n('panel_button_size'),.5,2,SH_DEFAULTS.panel_button_size)}`;
+    const cardStyle = `--card-ratio:${cardRatio};${designTokenVars}--screen-ratio:${screenRatio};${groupVars}${itemVars}--room-letter-spacing:${roomLetterSpacing}px;--room-decimal-size:${roomDecimalSize};--room-unit-size:${roomUnitSize};--target-letter-spacing:${targetLetterSpacing}px;--target-decimal-size:${targetDecimalSize};--target-unit-size:${targetUnitSize};--target-unit-gap:${targetUnitGap}px;--adjust-icon-size:${adjustIconSize}px;--row-offset:${rowOffset};--card-radius:${cardRadius}px;--frame-width:${frameWidth};--header-inner-y:${n('header_inner_y')};--brand-group-x:${n('brand_group_x')};--brand-group-y:${n('brand_group_y')};--date-group-x:${n('date_group_x')};--date-group-y:${n('date_group_y')};--line-y:${n('line_y')};--adjust-gap:${adjustGap}px;--adjust-gap-k:${adjustGap/SH_DEFAULTS.adjust_gap};--adjust-btn-k:${buttonSize/SH_DEFAULTS.adjust_button_size};--adjust-icon-k:${adjustIconSize/SH_DEFAULTS.adjust_icon_size};--adjust-button-size:${buttonSize}px;--panel-h:${SH_CLAMP(this.config.panel_h,-20,40,SH_DEFAULTS.panel_h)};--effect-x:${n('effect_x')};--effect-y:${n('effect_y',-2)};--effect-s:${SH_CLAMP(n('effect_s'),.25,2.5,SH_DEFAULTS.effect_s)};--effect-opacity:${SH_CLAMP(n('effect_opacity'),.1,1,SH_DEFAULTS.effect_opacity)};--panel-gap:${SH_CLAMP(n('panel_gap'),0,20,SH_DEFAULTS.panel_gap)};--panel-bgap:${SH_CLAMP(n('panel_btn_gap'),0,30,SH_DEFAULTS.panel_btn_gap)};--panel-r:${SH_CLAMP(n('panel_radius'),0,10,SH_DEFAULTS.panel_radius)};--panel-button-size:${SH_CLAMP(n('panel_button_size'),.5,2,SH_DEFAULTS.panel_button_size)}`;
     const renderView = {powerIcon,date,time,signalInfo,tr,getLabel,isLabelOn,activeProgId,ecoTimerActive,currentSlotIsEco,ecoTemp,targetStr,outdoorVisible,outdoor,windVisible,wind,rainVisible,rain,rainIcon,showFlame,enabled,themeClass,heating,flameDim,powerLine,room,roomInt,roomDec,targetInt,targetDec,currentTempStep,humidityVisible,humidity,hasAnyContact,hasContact1,hasContact2,contact1On,contact2On,alert1,alert2,outageOn,outageStatus,relayMismatch};
     if(!this._setRootHtml(`<style>
       :host{display:block;width:100%;max-width:100%;overflow:visible;color:#eef2f8;font-family:Arial,Helvetica,sans-serif;--orange:#ff9418;--silver:#d8dee6;--muted:#b7c1cf}
@@ -1307,6 +1323,58 @@ ha-card.sh-theme-light .rb-col .rb-clabel.scheme-label{color:#1d262f}
 ha-card.sh-theme-light .rb-ring{color:#18222d;background:linear-gradient(160deg,#ececf1 0%,#dcdce3 50%,#cdced7 100%);box-shadow:0 0 0 .3cqw #fdfdfe,0 0 0 .38cqw #c9ccd655,inset 0 .15cqw .3cqw #ffffffcc,inset 0 -.45cqw .8cqw #a7abb966,0 .5cqw 1.1cqw #7d869455,0 .9cqw .9cqw -.4cqw #ffb36a40}
 ha-card.sh-theme-light .rb-col .rb-contact.active .rb-ring{box-shadow:0 0 0 .3cqw #ff9418,0 0 1.2cqw #ff941888,inset 0 .15cqw .3cqw #ffffffcc,inset 0 -.45cqw .8cqw #a7abb966,0 .5cqw 1.1cqw #7d869455}
 @media (prefers-reduced-motion:reduce){.rb-ring{transition:none}}
+/* ===== D6: reference polish ===== */
+/* Fixed design canvas (landscape): the card is laid out at 1280 px and scaled, so preview = dashboard. */
+@media (min-width:781px) and (orientation:landscape){
+  ha-card.sh-theme-dark .device,ha-card.sh-theme-light .device{position:absolute!important;left:0!important;top:0!important;inset:auto!important;width:1280px!important;height:calc(1280px / var(--card-ratio,1.64))!important;transform:scale(var(--sh-k,1))!important;transform-origin:0 0!important}
+}
+/* Theme switch is instant: no long colour/shadow transitions over the whole tree. */
+ha-card,.device,.screen,.brand,.clock,.metric,.scheme,.control-panel,.button,.scheme-icon,.dial .temp,.dial .target strong{transition:none!important}
+/* Theme toggle: no grey tap square, no focus ring. */
+ha-card .sh-status .sh-theme-toggle,ha-card .lb-col .sh-status .sh-theme-toggle{-webkit-appearance:none;appearance:none;background:none!important;border:0!important;box-shadow:none!important;outline:none!important;-webkit-tap-highlight-color:transparent;transition:transform .15s ease!important;user-select:none;-webkit-user-select:none}
+ha-card .lb-col .sh-status .sh-theme-toggle:hover,ha-card .lb-col .sh-status .sh-theme-toggle:focus,ha-card .lb-col .sh-status .sh-theme-toggle:focus-visible,ha-card .lb-col .sh-status .sh-theme-toggle:active{background:none!important;box-shadow:none!important;outline:none!important}
+ha-card .lb-col .sh-status .sh-theme-toggle:active{transform:scale(.94)}
+ha-card [role=button],ha-card button{-webkit-tap-highlight-color:transparent}
+/* Columns: width + height (no scale in the editor). */
+ha-card .lb-col{bottom:auto!important;height:calc((var(--lb-hh,67.9) - var(--panel-h,0)) * 1cqh)}
+ha-card .rb-col{bottom:auto!important;height:calc((var(--rb-hh,68.1) - var(--panel-h,0)) * 1cqh)}
+/* Titles wrap to two lines instead of leaving the block; text keeps clear of the arc edge. */
+ha-card .lb-col .lb:not(.lb-status)>.lb-in{padding-right:calc(var(--lb-cut,0px) + .9cqw)}
+ha-card .lb-col .lb-txt{flex:1 1 auto;min-width:0}
+ha-card .lb-col .lb-txt label{font-size:calc(1.33cqw * var(--lb-ts,1));line-height:1.12}
+ha-card .lb-col .lb-txt strong{font-size:calc(2.8cqw * var(--lb-vs,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ha-card .lb-col .lb-rain .lb-txt strong{font-size:calc(1.85cqw * var(--lb-vs,1))}
+ha-card .lb-col .lb-brand{flex:1 1 auto;min-width:0;max-width:calc(100% - 7cqw)}
+ha-card .lb-col .lb-heat .lb-brand{padding-right:calc(var(--lb-cut,0px) * .2)}
+ha-card .lb-col .lb-brand b{font-size:calc(2.9cqw * var(--lb-ts,1));white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.05}
+ha-card .lb-col .lb-brand small{font-size:calc(1.56cqw * var(--lb-vs,1));white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.12}
+ha-card .rb-col .rb-time{font-size:calc(5.95cqw * var(--lb-vs,1))}
+ha-card .rb-col .rb-signal{height:calc(3.4cqw * var(--lb-vs,1))}
+ha-card .rb-col .rb-date{font-size:calc(1.82cqw * var(--lb-ts,1));white-space:normal;text-align:right;max-width:calc(100% - var(--rb-cut,0px) - 2cqw);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.1}
+ha-card .rb-col .rb.rb-humidity .lb-in{padding-left:calc(var(--rb-cut,0px) + 1.2cqw)}
+ha-card .rb-col .rb-htxt label{font-size:calc(1.44cqw * var(--lb-ts,1))}
+ha-card .rb-col .rb-htxt strong.humidity-value{font-size:calc(3.55cqw * var(--lb-vs,1))}
+ha-card .rb-col .rb-scheme-title{font-size:calc(1.53cqw * var(--lb-ts,1));max-width:calc(100% - var(--rb-cut,0px) - 2.4cqw)}
+ha-card .rb-col .rb-clabel.scheme-label{font-size:calc(1.23cqw * var(--lb-vs,1))}
+/* Glass blocks: one clean edge and a soft, short shadow (no doubled contour). */
+.lb-edge .lb-line{stroke-width:1}
+ha-card.sh-theme-dark .lb-col,ha-card.sh-theme-dark .rb-col{--lb-shadow:#00000059}
+ha-card.sh-theme-dark .lb-glass{background:linear-gradient(165deg,#ffffff17 0%,#ffffff0c 38%,#ffffff07 70%,#0a131b40 100%)}
+ha-card.sh-theme-dark .lb-s0{stop-color:#fff;stop-opacity:.24}ha-card.sh-theme-dark .lb-s1{stop-color:#fff;stop-opacity:.1}
+ha-card.sh-theme-light .lb-col,ha-card.sh-theme-light .rb-col{--lb-shadow:#5a6a7d2e}
+ha-card.sh-theme-light .lb-s0{stop-color:#fff;stop-opacity:1}ha-card.sh-theme-light .lb-s1{stop-color:#fff;stop-opacity:.55}
+ha-card.sh-theme-dark .lb-well{background:radial-gradient(circle at 50% 28%,#ffffff12 0%,#ffffff08 55%,#0000001a 100%);box-shadow:0 0 0 1px #ffffff14,inset 0 1px #ffffff1a,0 1px 3px #0004}
+/* Bottom panel: corner radius and a working button gap. */
+ha-card.sh-theme-dark .control-panel,ha-card.sh-theme-light .control-panel{border-radius:calc(var(--panel-r,3.5) * 1cqw)!important;grid-template-columns:repeat(5,auto)!important;justify-content:center!important;column-gap:calc(var(--panel-bgap,11.3) * 1cqw)!important}
+/* Centre: °C sits on the digits' bottom line; the target digits get a dark halo to stay readable over the flame. */
+ha-card .center.group-climate .dial.rd .temp .temp-unit{margin-bottom:calc(var(--rd) * var(--sh-unit-lift,.064))!important}
+ha-card .center.group-climate .dial.rd .target strong{text-shadow:0 0 calc(var(--rd) * .006) #000,0 calc(var(--rd) * .004) calc(var(--rd) * .018) #000d,0 0 calc(var(--rd) * .045) #000a!important}
+/* Editor preview: everything that costs GPU/CPU is switched off. */
+:host(.sh-lite) *,:host(.sh-lite) *::before,:host(.sh-lite) *::after{animation:none!important;transition:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:host(.sh-lite) .lb-edge .lb-sh,:host(.sh-lite) .dial-fx{display:none!important}
+:host(.sh-lite) .sh-bg-img{filter:none!important}
+:host(.sh-paused) *,:host(.sh-paused) *::before,:host(.sh-paused) *::after{animation-play-state:paused!important}
+.sh-bg{contain:strict}
 </style>${this._renderShell(renderView,cardStyle)}${this._alertDialog ? `<div class="modal-backdrop alert-backdrop" style="z-index:1150;padding:12px;background:#0009;position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center"><section class="modal" tabindex="-1" style="max-width:440px;width:100%;background:#111b21;border:1px solid #ef4444;box-shadow:0 12px 36px #ef444433,0 4px 20px #000;border-radius:14px;padding:18px 20px;color:#f1f5f9;position:relative">
   <button class="modal-close alert-close" style="position:absolute;top:12px;right:14px;background:none;border:none;color:#94a3b8;font-size:22px;cursor:pointer">×</button>
   <div style="display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;color:#ef4444;margin-bottom:12px">
@@ -2085,7 +2153,7 @@ const SH_EDITOR_EN = {
   'Група шапки': 'Header group', 'Група погоди': 'Weather group', 'Група клімату': 'Climate group',
   'ЛІВИЙ БЛОК': 'LEFT BLOCK', 'ЦЕНТРАЛЬНА ЧАСТИНА': 'CENTER', 'ПРАВИЙ БЛОК': 'RIGHT BLOCK', 'ЗОВНІШНІЙ ВИГЛЯД': 'APPEARANCE', 'Загальна розкладка': 'Overall layout', 'Позиція лівого блоку': 'Left block position', 'Позиція центральної частини': 'Center position', 'Позиція панелі': 'Bottom panel position',
   'Група нижньої панелі': 'Bottom panel group',
-  'Центральне коло': 'Center dial', 'Вся центральна частина (коло з елементами)': 'Whole centre group (dial with elements)', 'Блок увімкнення / вимкнення світла': 'Power on / off block', 'Показувати блок світла': 'Show power block', 'Поточна температура': 'Current temperature',
+  'Центральне коло': 'Center dial', 'Розмір назви': 'Title size', 'Розмір значення': 'Value size', 'Розмір текстів': 'Text sizes', 'Ширина колонки': 'Column width', 'Висота колонки': 'Column height', 'Вимкнення світла, розігрів': 'Power outage, pre-heat', 'Заокруглення кутів': 'Corner radius', 'Вся центральна частина (коло з елементами)': 'Whole centre group (dial with elements)', 'Блок увімкнення / вимкнення світла': 'Power on / off block', 'Показувати блок світла': 'Show power block', 'Поточна температура': 'Current temperature',
   'Цільова температура': 'Target temperature', 'Кнопки −/+': '−/+ buttons',
   'Ціла частина температури': 'Temperature integer', 'Десяткова частина температури': 'Temperature decimal',
   'Одиниця температури': 'Temperature unit', 'Відстань між цифрами': 'Digit spacing',
@@ -2123,7 +2191,9 @@ class SmartHeatingCardEditor extends HTMLElement {
   set hass(hass){const prev=this._hass;this._hass=hass;if(this._dragging)return;const ent=this.config?.entity;if(!prev||!ent||prev.states?.[ent]!==hass?.states?.[ent])this.render()}
   _restoreOpen(){const fallback={general:true,background:false,layout:false,left:false,center:false,right:false,panel:false,appearance:false};try{return {...fallback,...JSON.parse(SH_READ_STORE(SH_OPEN_KEY)||'{}')}}catch(error){return fallback}}
   _emit(){this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:{...this.config}},bubbles:true,composed:true}))}
-  _set(k,v){const value=typeof v==='number'?(Number.isFinite(v)?v:(this.config[k]??0)):v;this.config={...this.config,[k]:value};if(k==='theme'&&(value==='light'||value==='dark'))SH_WRITE_STORE(SH_THEME_KEY,value);this._emit()}
+  _set(k,v){if(this._emitTimer){clearTimeout(this._emitTimer);this._emitTimer=null;}const value=typeof v==='number'?(Number.isFinite(v)?v:(this.config[k]??0)):v;this.config={...this.config,[k]:value};if(k==='theme'&&(value==='light'||value==='dark'))SH_WRITE_STORE(SH_THEME_KEY,value);this._emit()}
+  /* D6: while a slider is dragged the preview is refreshed at most every 120 ms; release commits at once. */
+  _setLazy(k,v){this.config={...this.config,[k]:v};if(!this._emitTimer)this._emitTimer=setTimeout(()=>{this._emitTimer=null;this._emit();},120);}
   _toggleSection(k){this._open[k]=!this._open[k];SH_WRITE_STORE(SH_OPEN_KEY,JSON.stringify(this._open));this.render()}
   connectedCallback(){if(this._onLangChange)return;this._onLangChange=()=>this.render();window.addEventListener('sh-language-changed',this._onLangChange);}
   disconnectedCallback(){if(!this._onLangChange)return;window.removeEventListener('sh-language-changed',this._onLangChange);this._onLangChange=null;}
@@ -2146,6 +2216,9 @@ class SmartHeatingCardEditor extends HTMLElement {
   _toggle(label,key){const on=(this.config[key]??(SH_DEFAULTS[key]===false?false:undefined))!==false;return `<div class="field switch-row"><label>${this._ui(label)}</label><button class="toggle ${on?'on':''}" data-visibility-toggle="${key}" role="switch" aria-checked="${on}"><span></span><b>${on?this._ui('Увімкнено'):this._ui('Вимкнено')}</b></button></div>`}
   /* Horizontal / vertical / size trio shared by every positionable block. */
   _place(prefix){return this._ctrl('Горизонталь',prefix+'_x',{min:-100,max:100,step:.5,unit:'%'})+this._ctrl('Вертикаль',prefix+'_y',{min:-100,max:100,step:.5,unit:'%'})+this._ctrl('Розмір',prefix+'_s',{min:.25,max:4,step:.01,unit:'',fallback:1})}
+  _placeXY(prefix){return this._ctrl('Горизонталь',prefix+'_x',{min:-100,max:100,step:.5,unit:'%'})+this._ctrl('Вертикаль',prefix+'_y',{min:-100,max:100,step:.5,unit:'%'})}
+  /* D6: separate text size for the block title and its value. */
+  _textSizes(px){return this._ctrl('Розмір назви',px+'_ts',{min:.3,max:3,step:.05,unit:'',fallback:1})+this._ctrl('Розмір значення',px+'_vs',{min:.3,max:3,step:.05,unit:'',fallback:1})}
   _block(title,body){return `<div class="element"><b>${this._ui(title)}</b>${body}</div>`}
   _element(title,prefix){return this._block(title,this._place(prefix))}
   /* Stage 5 settings live in the integration (Store), not in the card config. */
@@ -2205,17 +2278,15 @@ class SmartHeatingCardEditor extends HTMLElement {
     const editorTheme=editorStoredTheme==='dark'||editorStoredTheme==='light'?editorStoredTheme:(this.config.theme||'light');
     const stateObj=this._hass?.states?.[this.config?.entity], a=stateObj?.attributes||{};
     const general=`<div class="field"><label>${this._ui('Ентіті пристрою')}</label><ha-entity-picker id="entity"></ha-entity-picker></div><div class="field"><label>${this._ui('Тема картки')}</label><div class="choices"><button type="button" data-theme-choice="light" class="${editorTheme==='light'?'active':''}">${this._ui('Світла')}</button><button type="button" data-theme-choice="dark" class="${editorTheme==='dark'?'active':''}">${this._ui('Темна')}</button></div></div>`;
-    const layout=this._block('Загальна розкладка',this._ctrl('Пропорція картки (Шир/Вис)','screen_aspect_ratio',{min:1.2,max:2.5,step:.05,unit:''})+this._ctrl('Заокруглення картки','card_radius',{min:0,max:100,step:1,unit:'px'})+this._ctrl('Вертикальний зсув вмісту','row_offset_y',{min:-100,max:140,step:.5,unit:'%'})+this._ctrl('Ширина внутрішньої рамки','frame_width',{min:0,max:8,step:.1,unit:''}))
-      +this._block('Позиція лівої колонки',this._place('left'))
-      +this._block('Позиція панелі',this._place('panel'));
-    const lbInner=k=>this._ctrl('Висота блоку (частка колонки)','lb_'+k+'_h',{min:20,max:400,step:1,unit:''})+this._block('Вміст блоку',this._place('lb_'+k));
-    const left=this._block('Колонка ліворуч (5 блоків)',this._place('left')+this._ctrl('Ширина блоків','lb_width',{min:10,max:48,step:.1,unit:'%'})+this._ctrl('Відступ від кола','lb_gap',{min:0,max:8,step:.1,unit:'%'})+this._ctrl('Проміжок між блоками','lb_spacing',{min:0,max:8,step:.05,unit:'%'})+this._ctrl('Заокруглення кутів','lb_radius',{min:0,max:6,step:.1,unit:'%'}))
+    const layout=this._block('Загальна розкладка',this._ctrl('Пропорція картки (Шир/Вис)','screen_aspect_ratio',{min:1.2,max:2.5,step:.05,unit:''})+this._ctrl('Заокруглення картки','card_radius',{min:0,max:100,step:1,unit:'px'})+this._ctrl('Вертикальний зсув вмісту','row_offset_y',{min:-100,max:140,step:.5,unit:'%'})+this._ctrl('Ширина внутрішньої рамки','frame_width',{min:0,max:8,step:.1,unit:''}));
+    const lbInner=(k,texts=true)=>this._ctrl('Висота блоку (частка колонки)','lb_'+k+'_h',{min:20,max:400,step:1,unit:''})+(texts?this._block('Розмір текстів',this._textSizes('lb_'+k)):'')+this._block('Вміст блоку',this._place('lb_'+k));
+    const left=this._block('Колонка ліворуч (5 блоків)',this._placeXY('left')+this._ctrl('Ширина колонки','lb_width',{min:10,max:48,step:.1,unit:'%'})+this._ctrl('Висота колонки','lb_height',{min:20,max:100,step:.1,unit:'%'})+this._ctrl('Відступ від кола','lb_gap',{min:0,max:8,step:.1,unit:'%'})+this._ctrl('Проміжок між блоками','lb_spacing',{min:0,max:8,step:.05,unit:'%'})+this._ctrl('Заокруглення кутів','lb_radius',{min:0,max:6,step:.1,unit:'%'}))
       +this._block('1 · HEAT',this._toggle('Показувати блок HEAT','heat_visible')+lbInner('heat'))
       +this._block('2 · Температура на вулиці',this._toggle('Показувати температуру на вулиці','outdoor_visible')+lbInner('outdoor'))
       +this._block('3 · Вітер',this._toggle('Показувати вітер','wind_visible')+lbInner('wind'))
       +this._block('4 · Опади',this._toggle('Показувати опади','rain_visible')+lbInner('rain'))
-      +this._block('5 · Вимкнення, розігрів, тема',this._toggle('Показувати блок іконок','status_visible')+lbInner('status'));
-    const center=this._block('Вся центральна частина (коло з елементами)',this._place('climate'))+this._block('Центральне коло',this._place('dial'))
+      +this._block('5 · Вимкнення, розігрів, тема',this._toggle('Показувати блок іконок','status_visible')+lbInner('status',false)+(stateObj?this._block('Вимкнення світла, розігрів',this._powerBlock(a)):''));
+    const center=this._block('Центральне коло',this._place('climate'))
       +this._block('Блок увімкнення / вимкнення світла',this._toggle('Показувати блок світла','power_visible')+this._place('power'))
       +this._block('Поточна температура',this._place('room')+this._toggle('Десяткова частина температури','room_dec_visible')+this._ctrl('Розмір десяткової частини','room_decimal_size',{min:.25,max:2.5,step:.05,unit:''})+this._toggle('Одиниця температури','room_unit_visible')+this._ctrl('Розмір знаку температури','room_unit_size',{min:.25,max:2.5,step:.05,unit:''})+this._ctrl('Відстань між цифрами','room_letter_spacing',{min:-12,max:8,step:.5,unit:'px'}))
       +this._block('Цільова температура',this._place('target')+this._toggle('Десяткова частина температури','target_dec_visible')+this._ctrl('Розмір десяткової частини','target_decimal_size',{min:.25,max:2.5,step:.05,unit:''})+this._toggle('Одиниця температури','target_unit_visible')+this._ctrl('Розмір знаку температури','target_unit_size',{min:.25,max:2.5,step:.05,unit:''})+this._ctrl('Відстань між цифрами','target_letter_spacing',{min:-12,max:8,step:.5,unit:'px'})+this._ctrl('Відстань до знаку','target_unit_gap',{min:0,max:40,step:1,unit:'px'}))
@@ -2234,15 +2305,14 @@ class SmartHeatingCardEditor extends HTMLElement {
         const s2Val = this.config.shutdown_contact_2 || a.shutdown_contact_2 || 'keep';
         connection += `<div class="element"><b>${this._ui('Контакт 2 (Програматор) при вимкненні HA')}</b>` + `<div class="choices"><button type="button" data-shutdown-2="turn_off" class="${s2Val==='turn_off'?'active':''}">${this._ui('Вимкнути')}</button><button type="button" data-shutdown-2="keep" class="${s2Val==='keep'?'active':''}">${this._ui('Залишити як є')}</button></div></div>`;
       }
-      connection += this._powerBlock(a);
     }
-    const rbInner=(k,pre)=>this._ctrl('Висота блоку (частка колонки)','rb_'+k+'_h',{min:20,max:400,step:1,unit:''})+this._block('Вміст блоку',this._place(pre||'rb_'+k));
-    const right=this._block('Колонка праворуч (4 блоки)',this._place('right')+this._ctrl('Ширина блоків','rb_width',{min:10,max:48,step:.1,unit:'%'})+this._ctrl('Відступ від кола','rb_gap',{min:0,max:8,step:.1,unit:'%'})+this._ctrl('Проміжок між блоками','rb_spacing',{min:0,max:8,step:.05,unit:'%'})+this._ctrl('Заокруглення кутів','rb_radius',{min:0,max:6,step:.1,unit:'%'}))
+    const rbInner=(k,pre,texts=true)=>this._ctrl('Висота блоку (частка колонки)','rb_'+k+'_h',{min:20,max:400,step:1,unit:''})+(texts?this._block('Розмір текстів',this._textSizes('rb_'+k)):'')+this._block('Вміст блоку',this._place(pre||'rb_'+k));
+    const right=this._block('Колонка праворуч (4 блоки)',this._placeXY('right')+this._ctrl('Ширина колонки','rb_width',{min:10,max:48,step:.1,unit:'%'})+this._ctrl('Висота колонки','rb_height',{min:20,max:100,step:.1,unit:'%'})+this._ctrl('Відступ від кола','rb_gap',{min:0,max:8,step:.1,unit:'%'})+this._ctrl('Проміжок між блоками','rb_spacing',{min:0,max:8,step:.05,unit:'%'})+this._ctrl('Заокруглення кутів','rb_radius',{min:0,max:6,step:.1,unit:'%'}))
       +this._block('1 · Час, дата, сигнал',this._toggle('Показувати блок часу','clock_visible')+this._toggle('Показувати дату','rb_date_visible')+this._toggle('Показувати сигнал','rb_signal_visible')+rbInner('clock'))
       +this._block('2 · Вологість в кімнаті',this._toggle('Показувати вологість','humidity_visible')+rbInner('humidity','humidity'))
       +this._block('3 · Схема підключення',this._toggle('Показувати схему підключення','scheme_visible')+rbInner('scheme','scheme')+connection)
-      +this._block('4 · Додатковий блок (поки порожній)',this._toggle('Показувати додатковий блок','extra_visible')+rbInner('extra'));
-    const panel=this._block('Нижня панель',this._place('panel')+this._ctrl('Розмір кнопок','panel_button_size',{min:.5,max:2,step:.05,unit:'',fallback:1})+this._ctrl('Висота панелі','panel_h',{min:-20,max:40,step:1,unit:'%'})+this._ctrl('Відстань між кнопками','panel_gap',{min:0,max:20,step:.25,unit:'%'}));
+      +this._block('4 · Додатковий блок (поки порожній)',this._toggle('Показувати додатковий блок','extra_visible')+rbInner('extra',null,false));
+    const panel=this._block('Нижня панель',this._place('panel')+this._ctrl('Розмір кнопок','panel_button_size',{min:.5,max:2,step:.05,unit:'',fallback:1})+this._ctrl('Висота панелі','panel_h',{min:-20,max:40,step:1,unit:'%'})+this._ctrl('Відстань між кнопками','panel_btn_gap',{min:0,max:30,step:.1,unit:'%'})+this._ctrl('Заокруглення кутів','panel_radius',{min:0,max:10,step:.1,unit:'%'}));
     const background=this._bgField()+this._ctrl('Розмитість фону','bg_blur',{min:0,max:40,step:1,unit:'px'})+this._ctrl('Затемнення фону','bg_dim',{min:0,max:80,step:1,unit:'%'});
     const appearance=this._toggle('Ефекти кола поверх дизайну (полум’я, шкала)','dial_effects')+this._toggle('Анімований фон центрального кола','dial_fx')+this._toggle('Анімація полум’я під час роботи','effect_enabled')+this._ctrl('Прозорість декоративного ефекту','effect_opacity',{min:.1,max:1,step:.05,unit:''})+this._element('Анімоване полум’я','effect');
     this.shadowRoot.innerHTML=`<style>:host{display:block;width:100%;max-width:100%;color:var(--primary-text-color);font-family:Arial,sans-serif}.editor{box-sizing:border-box;width:100%;padding:10px;border:1px solid var(--divider-color);border-radius:14px;background:linear-gradient(145deg,#18242a,#0b1216);box-shadow:0 8px 24px #0002}.editor-title{padding:7px 10px 12px;color:#ffae42;font-size:14px;font-weight:700;letter-spacing:1px}.editor-title small{display:block;margin-top:3px;color:#7e8b98;font-size:10px;font-weight:400;letter-spacing:.5px}.accordion{margin:7px 0;border:1px solid #ffffff18;border-radius:10px;overflow:hidden;background:#ffffff05}.accordion.open{border-color:#ff941855}.section-head{display:flex;width:100%;align-items:center;gap:10px;padding:13px 12px;border:0;background:linear-gradient(90deg,#152127,#0d1519);color:#cbd5df;text-align:left;cursor:pointer}.section-icon{width:22px;color:#ffae42;font-size:17px;text-align:center}.section-title{flex:1;font-size:12px;font-weight:700}.section-arrow{color:#ffae42;font-size:10px}.section-body{display:flex;flex-direction:column;gap:12px;padding:13px;background:#071014}.element{padding:10px;border:1px solid #ffffff14;border-radius:8px;background:#ffffff05}.element>b{display:block;margin-bottom:8px;color:#ffae42;font-size:11px}.element .element{margin-top:8px;background:#ffffff08}.field{display:grid;gap:5px}.field label{color:#b8c3cf;font-size:11px}input{box-sizing:border-box;width:100%;padding:8px;border:1px solid #ffffff22;border-radius:7px;background:#050b0e;color:#e6edf4;font:inherit;font-size:12px}.control-row{display:grid;gap:4px;margin:7px 0;color:#aebac6;font-size:10px}.control-line{display:grid;grid-template-columns:27px minmax(0,1fr) 27px 64px 25px;gap:5px;align-items:center}.control-line button{height:25px;border:1px solid #ff941866;border-radius:6px;background:#ff941812;color:#ffae42;font-size:17px;cursor:pointer}.control-line input{padding:0;accent-color:#ff9418}.control-line strong{color:#ffae42;text-align:right;font-size:10px}.control-line .reset-control{width:25px;padding:0;border-color:#ffffff22;color:#9aa8b5;font-size:14px}.control-line .reset-control:hover{border-color:#ff9418;color:#ffae42}.choices{display:flex;gap:6px;flex-wrap:wrap}.choices button{flex:1;min-width:90px;padding:9px 7px;border:1px solid #ffffff20;border-radius:7px;background:#ffffff08;color:#b9c4d0;font-size:11px;cursor:pointer}.choices button.active{border-color:#ff9418;color:#ffae42;background:#ff941815}.switch-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.switch-row .toggle{margin-left:auto}.label-below{margin:4px 0 12px}.label-below .toggle{justify-self:start}.label-below label{color:#8898a8;font-size:10px}.toggle{display:inline-flex;align-items:center;gap:7px;border:1px solid #ffffff22;border-radius:999px;padding:4px 9px 4px 4px;background:#ffffff08;color:#9aa8b5;cursor:pointer;font-size:10px}.toggle span{width:20px;height:20px;border-radius:50%;background:#65727c;box-shadow:inset 0 1px #fff4}.toggle.on{border-color:#ff9418;color:#ffae42}.toggle.on span{background:#ff9418;box-shadow:0 0 8px #ff9418}ha-entity-picker{display:block;min-height:40px}@media(max-width:480px){.editor{padding:6px}.section-body{padding:10px}.control-line{grid-template-columns:24px minmax(0,1fr) 24px 42px 25px}.choices button{min-width:75px;font-size:10px}}
@@ -2267,11 +2337,11 @@ class SmartHeatingCardEditor extends HTMLElement {
       if(d.outage_control_enabled&&d.preheat_enabled&&!(Number(d.preheat_lead_min)>Number(d.outage_pre_off_min))){this.render();return;}
       this._hass.callService('smart_heating','set_power_outage',{entity_id:this.config.entity,outage_entity:d.outage_entity||'',power_back_entity:d.power_back_entity||'',outage_pre_off_min:Number(d.outage_pre_off_min)||0,outage_resume_min:Number(d.outage_resume_min)||0,inverter_template:d.inverter_template||'',outage_control_enabled:Boolean(d.outage_control_enabled),preheat_enabled:Boolean(d.preheat_enabled),preheat_lead_min:Number(d.preheat_lead_min)||20,preheat_delta:Number(d.preheat_delta)||0.1}).then(()=>{this._powerSaved=true;b.textContent=this._ui('Збережено')});}));
     root.querySelectorAll('input[type=range]').forEach(el=>{
-      const commit=()=>{const min=Number(el.min),max=Number(el.max),step=Number(el.step)||1,raw=Number(el.value);let value=Number.isFinite(raw)?Math.max(min,Math.min(max,raw)):min;value=Number((Math.round((value-min)/step)*step+min).toFixed(6));el.value=String(value);this._set(el.id,value);this._update(el)};
+      const commit=lazy=>{const min=Number(el.min),max=Number(el.max),step=Number(el.step)||1,raw=Number(el.value);let value=Number.isFinite(raw)?Math.max(min,Math.min(max,raw)):min;value=Number((Math.round((value-min)/step)*step+min).toFixed(6));el.value=String(value);if(lazy)this._setLazy(el.id,value);else this._set(el.id,value);this._update(el)};
       el.addEventListener('pointerdown',event=>{this._dragging=true;el.setPointerCapture?.(event.pointerId)});
       ['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,()=>{this._dragging=false}));
-      el.addEventListener('input',commit);
-      el.addEventListener('change',commit);
+      el.addEventListener('input',()=>commit(true));
+      el.addEventListener('change',()=>commit(false));
     });
     root.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const el=root.getElementById(b.dataset.reset);if(!el)return;el.value=el.dataset.default??el.defaultValue;el.dispatchEvent(new Event('input',{bubbles:true}))});
     root.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const el=root.getElementById(b.dataset.step);if(!el)return;const min=Number(el.min),max=Number(el.max),delta=Number(b.dataset.delta)||0,raw=Number(el.value);const current=Number.isFinite(raw)?raw:min;el.value=String(Number(Math.max(min,Math.min(max,current+delta)).toFixed(6)));el.dispatchEvent(new Event('input',{bubbles:true}))});

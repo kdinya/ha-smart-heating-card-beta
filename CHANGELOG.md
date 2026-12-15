@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.1 — 2026-12-15
+
+Stage D6: polish of the reference match. Install through HACS by updating to 0.7.1.
+
+- Speed: the static stylesheets (~100 KB) are no longer re-inserted on every Home Assistant update — only the markup changes. A temperature update is about 2.5× cheaper; theme switching no longer runs long colour transitions over the whole card.
+- Editor preview now matches the dashboard: in landscape the card is drawn on a fixed 1280 px design canvas and scaled to its width, so text sizes, dial position and blocks are identical everywhere.
+- Editor preview is lightweight: blur, glow animations, transitions and block shadows are switched off while editing; sliders refresh the preview at most every 120 ms and commit on release.
+- Left and right blocks: titles wrap to two lines and keep clear of the dial edge; editor has separate title and value size for every block; columns are set by width and height (column scale removed from the editor, YAML keys still work).
+- Glass blocks: one clean edge with a softer, shorter shadow (no doubled contour).
+- Left block 5: the power-outage / pre-heat settings moved into its own editor section.
+- Bottom panel: corner radius setting; button gap now works (`panel_btn_gap`).
+- Centre: °C is aligned to the bottom of the current-temperature digits; the target digits have a dark halo to stay readable over the flame; the duplicated "Центральне коло" position group was removed (one centre group remains).
+- Theme toggle: no grey tap square and no focus outline.
+
 ## 0.7.0 — 2026-12-15
 
 Stage D5: right blocks. Install through HACS by updating to 0.7.0.
