@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.2 — 2026-12-15
+
+Install through HACS by updating to 0.10.2. No storage migration.
+
+- Bottom panel buttons now match the reference design: the extra inner ring and the outer double outline are gone. Each button is a single round button with a thin border; the active one has an orange border with a soft glow. Both dark and light themes.
+
 ## 0.10.1 — 2026-12-15
 
 Install through HACS by updating to 0.10.1. No storage migration: every saved value keeps its look.

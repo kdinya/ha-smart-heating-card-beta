@@ -1,5 +1,5 @@
 /* Smart Heating Card Beta 0.7.0 — reference-aligned graphite glass controller */
-const SH_VERSION = '0.10.1';
+const SH_VERSION = '0.10.2';
 const SH_CANVAS_W = 1280;
 /* 0.8.0: narrow screens are drawn on a fixed 400 × 852 px phone canvas and scaled to the card width. */
 /* 0.9.0: realistic GPU-only dial flame, block/panel opacity, phone dial spacing, taps pass through side blocks to the −/+ buttons. */
@@ -1174,18 +1174,18 @@ ha-card.sh-theme-dark .control-panel{border:1px solid #ffffff2e!important;backgr
 ha-card.sh-theme-light .control-panel{border:1px solid #ffffffe6!important;background:linear-gradient(180deg,#ffffffcc 0%,#ffffff8c 55%,#e9eef2a6 100%)!important;box-shadow:0 14px 30px #7b88964a,inset 0 1px #fff,inset 0 -1px #cfd6dc!important}
 ha-card.sh-theme-dark .control-panel .control,ha-card.sh-theme-light .control-panel .control{display:flex;align-items:center;justify-content:center;width:auto!important;height:100%;margin:0;font-size:0}
 ha-card.sh-theme-dark .control-panel .button,ha-card.sh-theme-light .control-panel .button{box-sizing:border-box;width:calc(7.35cqw * var(--panel-button-size,1))!important;height:calc(7.35cqw * var(--panel-button-size,1))!important;margin:0!important;transform:none!important;border-radius:50%;transition:box-shadow .3s ease,border-color .3s ease,color .3s ease}
-ha-card.sh-theme-dark .control-panel .button:before,ha-card.sh-theme-light .control-panel .button:before{inset:6%;border:1px solid #ffffff14;box-shadow:inset 0 0 0 2px #0004}
+ha-card.sh-theme-dark .control-panel .button:before,ha-card.sh-theme-light .control-panel .button:before{content:none!important;display:none!important}
 ha-card.sh-theme-dark .control-panel .button svg,ha-card.sh-theme-light .control-panel .button svg{width:3.8cqw!important;height:3.8cqw!important;stroke-width:2.6;filter:none}
 ha-card.sh-theme-dark .control-panel .control.settings .button svg,ha-card.sh-theme-light .control-panel .control.settings .button svg{fill:currentColor!important;stroke:none!important}
 ha-card.sh-theme-dark .control-panel .control.fire .button svg,ha-card.sh-theme-light .control-panel .control.fire .button svg{fill:currentColor;stroke:currentColor;stroke-width:1.2}
 ha-card.sh-theme-dark .control-panel .control.fire .button svg .in{fill:#0c1318;stroke:none;opacity:.55}
 ha-card.sh-theme-light .control-panel .control.fire .button svg .in{fill:#fff;stroke:none;opacity:.7}
-ha-card.sh-theme-dark .control-panel .button{border:3px solid #aab4bd!important;background:radial-gradient(circle at 50% 30%,#2b353d 0%,#161e24 55%,#0a0f14 100%)!important;box-shadow:0 0 0 1px #05090c,0 9px 16px #000b,inset 0 2px 3px #ffffff2e,inset 0 -8px 12px #000c!important;color:#b3bec9!important}
-ha-card.sh-theme-dark .control-panel .control.active .button{border:3px solid #ff8a1f!important;color:#ff8a1f!important;box-shadow:0 0 0 1px #05090c,0 0 22px #ff8a0099,0 0 7px #ff8a00aa,0 9px 16px #000b,inset 0 0 14px #ff8a0033,inset 0 2px 3px #ffffff24!important}
+ha-card.sh-theme-dark .control-panel .button{border:2px solid #5d6a75!important;background:radial-gradient(circle at 50% 30%,#2b353d 0%,#161e24 55%,#0a0f14 100%)!important;box-shadow:0 8px 14px #0009,inset 0 1px 2px #ffffff22!important;color:#b3bec9!important}
+ha-card.sh-theme-dark .control-panel .control.active .button{border:2px solid #ff8a1f!important;color:#ff8a1f!important;box-shadow:0 0 18px #ff8a0088,0 0 6px #ff8a0099,0 8px 14px #0009,inset 0 0 12px #ff8a002e!important}
 ha-card.sh-theme-dark .control-panel .control.power.active .button{color:#ff6a1a!important}
 ha-card.sh-theme-dark .control-panel .control.power:not(.active) .button{color:#8e99a4!important}
-ha-card.sh-theme-light .control-panel .button{border:3px solid #ffffff!important;background:radial-gradient(circle at 40% 24%,#ffffff 0%,#eef2f5 55%,#cdd5dc 100%)!important;box-shadow:0 0 0 2px #c8d0d7,0 9px 16px #64748b55,inset 0 2px 4px #fff,inset 0 -7px 11px #b0bcc7!important;color:#26323d!important}
-ha-card.sh-theme-light .control-panel .control.active .button{border:3px solid #f28a16!important;color:#f28a16!important;box-shadow:0 0 0 2px #fff,0 0 20px #f59e0bb0,0 9px 16px #64748b55,inset 0 2px 4px #fff!important}
+ha-card.sh-theme-light .control-panel .button{border:2px solid #ffffff!important;background:radial-gradient(circle at 40% 24%,#ffffff 0%,#eef2f5 55%,#cdd5dc 100%)!important;box-shadow:0 8px 14px #64748b55,inset 0 2px 4px #fff,inset 0 -6px 10px #b0bcc7!important;color:#26323d!important}
+ha-card.sh-theme-light .control-panel .control.active .button{border:2px solid #f28a16!important;color:#f28a16!important;box-shadow:0 0 18px #f59e0bb0,0 8px 14px #64748b55,inset 0 2px 4px #fff!important}
 ha-card.sh-theme-light .control-panel .control.power.active .button{color:#e8570f!important}
 ha-card.sh-theme-light .control-panel .control.power:not(.active) .button{color:#475569!important}
 ha-card.sh-theme-dark .control-panel .control.active,ha-card.sh-theme-light .control-panel .control.active{color:inherit}
@@ -1517,7 +1517,7 @@ ha-card .sh-time-input{width:100%;min-width:0;max-width:100%;box-sizing:border-b
 :host(.sh-m) ha-card .shm-dial>.program-pill{top:-9px!important;z-index:30!important}
 /* bottom panel */
 :host(.sh-m) ha-card .control-panel{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:auto!important;height:76px!important;min-height:0!important;flex:none!important;margin:0!important;padding:0 6px!important;border-radius:38px!important;transform:none!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;column-gap:0!important;justify-content:stretch!important}
-:host(.sh-m) ha-card .control-panel .button{width:54px!important;height:54px!important;border-width:2.5px!important}
+:host(.sh-m) ha-card .control-panel .button{width:54px!important;height:54px!important;border-width:2px!important}
 :host(.sh-m) ha-card .control-panel .button svg{width:25px!important;height:25px!important}
 /* settings: theme schedule */
 .sh-theme-times{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 0 4px}
