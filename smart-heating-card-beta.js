@@ -1452,7 +1452,7 @@ ${this._confirmDialog?`<div class="modal-backdrop confirm-backdrop" style="z-ind
 if(!customElements.get('smart-heating-card-beta'))customElements.define('smart-heating-card-beta',SmartHeatingCard);
 /* Ukrainian labels are the source strings; the map below provides the English UI. */
 const SH_EDITOR_EN = {
-  'Налаштування блоків': 'Block settings', 'ОСНОВНЕ': 'GENERAL', 'РОЗКЛАДКА': 'LAYOUT', 'ШАПКА': 'HEADER',
+  'Налаштування блоків': 'Block settings', 'ОСНОВНЕ': 'GENERAL', 'РОЗКЛАДКА': 'LAYOUT', 'ЗАГАЛЬНА РОЗКЛАДКА': 'OVERALL LAYOUT', 'ШАПКА': 'HEADER',
   'КЛІМАТ': 'CLIMATE', 'ВОЛОГІСТЬ': 'HUMIDITY', 'ПОГОДА': 'WEATHER', 'КЕРУВАННЯ': 'CONTROL',
   'ПАНЕЛЬ': 'PANEL', 'ВІЗУАЛЬНІ ЕФЕКТИ': 'VISUAL EFFECTS',
   'Назва пристрою': 'Device name', 'Ентіті пристрою': 'Device entity', 'Мова інтерфейсу': 'Interface language',
@@ -1464,6 +1464,7 @@ const SH_EDITOR_EN = {
   'Дата і поточний час': 'Date and current time', 'Дата': 'Date', 'Поточний час': 'Current time',
   'Рівень сигналу': 'Signal level',
   'Група шапки': 'Header group', 'Група погоди': 'Weather group', 'Група клімату': 'Climate group',
+  'ЛІВИЙ БЛОК': 'LEFT BLOCK', 'ЦЕНТРАЛЬНА ЧАСТИНА': 'CENTER', 'ПРАВИЙ БЛОК': 'RIGHT BLOCK', 'ЗОВНІШНІЙ ВИГЛЯД': 'APPEARANCE', 'Загальна розкладка': 'Overall layout', 'Позиція лівого блоку': 'Left block position', 'Позиція центральної частини': 'Center position', 'Позиція панелі': 'Bottom panel position',
   'Група нижньої панелі': 'Bottom panel group',
   'Центральне коло': 'Center dial', 'Поточна температура': 'Current temperature',
   'Цільова температура': 'Target temperature', 'Кнопки −/+': '−/+ buttons',
@@ -1501,7 +1502,7 @@ const SH_EDITOR_EN = {
 class SmartHeatingCardEditor extends HTMLElement {
   setConfig(config){this.config={...config};if(this._dragging)return;if(!this._open)this._open=this._restoreOpen();this.render()}
   set hass(hass){const prev=this._hass;this._hass=hass;if(this._dragging)return;const ent=this.config?.entity;if(!prev||!ent||prev.states?.[ent]!==hass?.states?.[ent])this.render()}
-  _restoreOpen(){const fallback={general:true,layout:false,header:false,climate:false,humidity:false,weather:false,connection:false,panel:false,effects:false};try{return {...fallback,...JSON.parse(SH_READ_STORE(SH_OPEN_KEY)||'{}')}}catch(error){return fallback}}
+  _restoreOpen(){const fallback={general:true,layout:false,left:false,center:false,right:false,panel:false,appearance:false};try{return {...fallback,...JSON.parse(SH_READ_STORE(SH_OPEN_KEY)||'{}')}}catch(error){return fallback}}
   _emit(){this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:{...this.config}},bubbles:true,composed:true}))}
   _set(k,v){const value=typeof v==='number'?(Number.isFinite(v)?v:(this.config[k]??0)):v;this.config={...this.config,[k]:value};if(k==='theme'&&(value==='light'||value==='dark'))SH_WRITE_STORE(SH_THEME_KEY,value);this._emit()}
   _toggleSection(k){if(k==='connection'&&!this._hasAnyContact())return;this._open[k]=!this._open[k];SH_WRITE_STORE(SH_OPEN_KEY,JSON.stringify(this._open));this.render()}
@@ -1563,25 +1564,15 @@ class SmartHeatingCardEditor extends HTMLElement {
     const editorTheme=editorStoredTheme==='dark'||editorStoredTheme==='light'?editorStoredTheme:(this.config.theme||'light');
     const stateObj=this._hass?.states?.[this.config?.entity], a=stateObj?.attributes||{};
     const general=`<div class="field"><label>${this._ui('Ентіті пристрою')}</label><ha-entity-picker id="entity"></ha-entity-picker></div><div class="field"><label>${this._ui('Тема картки')}</label><div class="choices"><button type="button" data-theme-choice="light" class="${editorTheme==='light'?'active':''}">${this._ui('Світла')}</button><button type="button" data-theme-choice="dark" class="${editorTheme==='dark'?'active':''}">${this._ui('Темна')}</button></div></div>`;
-    const layout=this._ctrl('Пропорція картки (Шир/Вис)','screen_aspect_ratio',{min:1.2,max:2.5,step:.05,unit:''})
-      +this._ctrl('Заокруглення картки','card_radius',{min:0,max:100,step:1,unit:'px'})
-      +this._ctrl('Вертикальний зсув рядка','row_offset_y',{min:-100,max:140,step:.5,unit:'%'})
-      +this._ctrl('Ширина рамки екрана','frame_width',{min:0,max:8,step:.1,unit:''});
-    const header=this._ctrl('Зсув по Y','header_inner_y',{min:-100,max:100,step:.5,unit:'%'})
-      +this._block('Назва та іконка',this._ctrl('Зсув по X','brand_group_x',{min:-100,max:100,step:.5,unit:'%'})+this._ctrl('Зсув по Y','brand_group_y',{min:-100,max:100,step:.5,unit:'%'})+this._element('Назва','brand')+this._element('Іконка','brand_icon'))
-      +this._block('Дата і поточний час',this._ctrl('Зсув по X','date_group_x',{min:-100,max:100,step:.5,unit:'%'})+this._ctrl('Зсув по Y','date_group_y',{min:-100,max:100,step:.5,unit:'%'})+this._element('Дата','date')+this._element('Поточний час','clock'))
-      +this._element('Рівень сигналу','signal')
-      +this._ctrl('Зсув лінії','line_y',{min:-40,max:40,step:.5,unit:'%'});
-    const climate=this._element('Група клімату','climate')
-      +this._element('Центральне коло','dial')
+    const layout=this._block('Загальна розкладка',this._ctrl('Пропорція картки (Шир/Вис)','screen_aspect_ratio',{min:1.2,max:2.5,step:.05,unit:''})+this._ctrl('Заокруглення картки','card_radius',{min:0,max:100,step:1,unit:'px'})+this._ctrl('Вертикальний зсув вмісту','row_offset_y',{min:-100,max:140,step:.5,unit:'%'})+this._ctrl('Ширина внутрішньої рамки','frame_width',{min:0,max:8,step:.1,unit:''}))
+      +this._block('Позиція лівого блоку',this._place('weather'))
+      +this._block('Позиція центральної частини',this._place('climate'))
+      +this._block('Позиція панелі',this._place('panel'));
+    const left=this._block('Погода',this._block('Температура на вулиці',this._toggle('Показувати температуру на вулиці','outdoor_visible')+this._place('outdoor'))+this._block('Вітер',this._toggle('Показувати вітер','wind_visible')+this._place('wind'))+this._block('Опади',this._toggle('Показувати опади','rain_visible')+this._place('rain')));
+    const center=this._block('Центральне коло',this._place('dial'))
       +this._block('Поточна температура',this._place('room')+this._toggle('Десяткова частина температури','room_dec_visible')+this._ctrl('Розмір десяткової частини','room_decimal_size',{min:.25,max:2.5,step:.05,unit:''})+this._toggle('Одиниця температури','room_unit_visible')+this._ctrl('Розмір знаку температури','room_unit_size',{min:.25,max:2.5,step:.05,unit:''})+this._ctrl('Відстань між цифрами','room_letter_spacing',{min:-12,max:8,step:.5,unit:'px'}))
       +this._block('Цільова температура',this._place('target')+this._toggle('Десяткова частина температури','target_dec_visible')+this._ctrl('Розмір десяткової частини','target_decimal_size',{min:.25,max:2.5,step:.05,unit:''})+this._toggle('Одиниця температури','target_unit_visible')+this._ctrl('Розмір знаку температури','target_unit_size',{min:.25,max:2.5,step:.05,unit:''})+this._ctrl('Відстань між цифрами','target_letter_spacing',{min:-12,max:8,step:.5,unit:'px'})+this._ctrl('Відстань до знаку','target_unit_gap',{min:0,max:40,step:1,unit:'px'}))
-      +this._block('Кнопки −/+',this._place('adjust')+this._ctrl('Відстань між кнопками','adjust_gap',{min:18,max:180,step:1,unit:'px'})+this._ctrl('Діаметр кнопок','adjust_button_size',{min:48,max:86,step:1,unit:'px'})+this._ctrl('Розмір іконок кнопок','adjust_icon_size',{min:12,max:100,step:1,unit:'px'}))
-      +this._block('Вологість в кімнаті',this._toggle('Показувати вологість','humidity_visible')+this._place('humidity'));
-    const weather=this._element('Група погоди','weather')
-      +this._block('Температура на вулиці',this._toggle('Показувати температуру на вулиці','outdoor_visible')+this._place('outdoor'))
-      +this._block('Вітер',this._toggle('Показувати вітер','wind_visible')+this._place('wind'))
-      +this._block('Опади',this._toggle('Показувати опади','rain_visible')+this._place('rain'));
+      +this._block('Кнопки −/+',this._place('adjust')+this._ctrl('Відстань між кнопками','adjust_gap',{min:18,max:180,step:1,unit:'px'})+this._ctrl('Діаметр кнопок','adjust_button_size',{min:48,max:86,step:1,unit:'px'})+this._ctrl('Розмір іконок кнопок','adjust_icon_size',{min:12,max:100,step:1,unit:'px'}));
     let connection = '';
     const hasContact1 = Boolean(a.switch_1 || this.config?.switch_1);
     const hasContact2 = Boolean(a.switch_2 || this.config?.switch_2);
@@ -1590,26 +1581,20 @@ class SmartHeatingCardEditor extends HTMLElement {
     } else {
       if (hasContact1) {
         const s1Val = this.config.shutdown_contact_1 || a.shutdown_contact_1 || 'turn_off';
-        connection += `<div class="element"><b>${this._ui('Контакт 1 (Термостат) при вимкненні HA')}</b>`
-          + `<div class="choices"><button type="button" data-shutdown-1="turn_off" class="${s1Val==='turn_off'?'active':''}">${this._ui('Вимкнути')}</button><button type="button" data-shutdown-1="keep" class="${s1Val==='keep'?'active':''}">${this._ui('Залишити як є')}</button></div></div>`;
+        connection += `<div class="element"><b>${this._ui('Контакт 1 (Термостат) при вимкненні HA')}</b>` + `<div class="choices"><button type="button" data-shutdown-1="turn_off" class="${s1Val==='turn_off'?'active':''}">${this._ui('Вимкнути')}</button><button type="button" data-shutdown-1="keep" class="${s1Val==='keep'?'active':''}">${this._ui('Залишити як є')}</button></div></div>`;
       }
       if (hasContact2) {
         const s2Val = this.config.shutdown_contact_2 || a.shutdown_contact_2 || 'keep';
-        connection += `<div class="element"><b>${this._ui('Контакт 2 (Програматор) при вимкненні HA')}</b>`
-          + `<div class="choices"><button type="button" data-shutdown-2="turn_off" class="${s2Val==='turn_off'?'active':''}">${this._ui('Вимкнути')}</button><button type="button" data-shutdown-2="keep" class="${s2Val==='keep'?'active':''}">${this._ui('Залишити як є')}</button></div></div>`;
+        connection += `<div class="element"><b>${this._ui('Контакт 2 (Програматор) при вимкненні HA')}</b>` + `<div class="choices"><button type="button" data-shutdown-2="turn_off" class="${s2Val==='turn_off'?'active':''}">${this._ui('Вимкнути')}</button><button type="button" data-shutdown-2="keep" class="${s2Val==='keep'?'active':''}">${this._ui('Залишити як є')}</button></div></div>`;
       }
       connection += this._powerBlock(a);
-      connection += this._element('Підключення','scheme');
     }
-    const panel=this._element('Група нижньої панелі','panel')
-      +this._ctrl('Розмір кнопок','panel_button_size',{min:.5,max:2,step:.05,unit:'',fallback:1})
-      +this._ctrl('Висота панелі','panel_h',{min:-20,max:40,step:1,unit:'%'})
-      +this._ctrl('Відстань між кнопками','panel_gap',{min:0,max:20,step:.25,unit:'%'});
-    const effects=this._toggle('Анімований фон кола температури','dial_fx')+this._toggle('Анімація під час роботи котла','effect_enabled')
-      +this._ctrl('Прозорість ефекту','effect_opacity',{min:.1,max:1,step:.05,unit:''})
-      +this._element('Анімоване полум’я','effect');
+    const right=this._block('Вологість в кімнаті',this._toggle('Показувати вологість','humidity_visible')+this._place('humidity'))
+      +this._block('Схема підключення',this._place('scheme')+connection);
+    const panel=this._block('Нижня панель',this._place('panel')+this._ctrl('Розмір кнопок','panel_button_size',{min:.5,max:2,step:.05,unit:'',fallback:1})+this._ctrl('Висота панелі','panel_h',{min:-20,max:40,step:1,unit:'%'})+this._ctrl('Відстань між кнопками','panel_gap',{min:0,max:20,step:.25,unit:'%'}));
+    const appearance=this._toggle('Анімований фон центрального кола','dial_fx')+this._toggle('Анімація полум’я під час роботи','effect_enabled')+this._ctrl('Прозорість декоративного ефекту','effect_opacity',{min:.1,max:1,step:.05,unit:''})+this._element('Анімоване полум’я','effect');
     this.shadowRoot.innerHTML=`<style>:host{display:block;width:100%;max-width:100%;color:var(--primary-text-color);font-family:Arial,sans-serif}.editor{box-sizing:border-box;width:100%;padding:10px;border:1px solid var(--divider-color);border-radius:14px;background:linear-gradient(145deg,#18242a,#0b1216);box-shadow:0 8px 24px #0002}.editor-title{padding:7px 10px 12px;color:#ffae42;font-size:14px;font-weight:700;letter-spacing:1px}.editor-title small{display:block;margin-top:3px;color:#7e8b98;font-size:10px;font-weight:400;letter-spacing:.5px}.accordion{margin:7px 0;border:1px solid #ffffff18;border-radius:10px;overflow:hidden;background:#ffffff05}.accordion.open{border-color:#ff941855}.section-head{display:flex;width:100%;align-items:center;gap:10px;padding:13px 12px;border:0;background:linear-gradient(90deg,#152127,#0d1519);color:#cbd5df;text-align:left;cursor:pointer}.section-icon{width:22px;color:#ffae42;font-size:17px;text-align:center}.section-title{flex:1;font-size:12px;font-weight:700}.section-arrow{color:#ffae42;font-size:10px}.section-body{display:flex;flex-direction:column;gap:12px;padding:13px;background:#071014}.element{padding:10px;border:1px solid #ffffff14;border-radius:8px;background:#ffffff05}.element>b{display:block;margin-bottom:8px;color:#ffae42;font-size:11px}.element .element{margin-top:8px;background:#ffffff08}.field{display:grid;gap:5px}.field label{color:#b8c3cf;font-size:11px}input{box-sizing:border-box;width:100%;padding:8px;border:1px solid #ffffff22;border-radius:7px;background:#050b0e;color:#e6edf4;font:inherit;font-size:12px}.control-row{display:grid;gap:4px;margin:7px 0;color:#aebac6;font-size:10px}.control-line{display:grid;grid-template-columns:27px minmax(0,1fr) 27px 64px 25px;gap:5px;align-items:center}.control-line button{height:25px;border:1px solid #ff941866;border-radius:6px;background:#ff941812;color:#ffae42;font-size:17px;cursor:pointer}.control-line input{padding:0;accent-color:#ff9418}.control-line strong{color:#ffae42;text-align:right;font-size:10px}.control-line .reset-control{width:25px;padding:0;border-color:#ffffff22;color:#9aa8b5;font-size:14px}.control-line .reset-control:hover{border-color:#ff9418;color:#ffae42}.choices{display:flex;gap:6px;flex-wrap:wrap}.choices button{flex:1;min-width:90px;padding:9px 7px;border:1px solid #ffffff20;border-radius:7px;background:#ffffff08;color:#b9c4d0;font-size:11px;cursor:pointer}.choices button.active{border-color:#ff9418;color:#ffae42;background:#ff941815}.switch-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.switch-row .toggle{margin-left:auto}.label-below{margin:4px 0 12px}.label-below .toggle{justify-self:start}.label-below label{color:#8898a8;font-size:10px}.toggle{display:inline-flex;align-items:center;gap:7px;border:1px solid #ffffff22;border-radius:999px;padding:4px 9px 4px 4px;background:#ffffff08;color:#9aa8b5;cursor:pointer;font-size:10px}.toggle span{width:20px;height:20px;border-radius:50%;background:#65727c;box-shadow:inset 0 1px #fff4}.toggle.on{border-color:#ff9418;color:#ffae42}.toggle.on span{background:#ff9418;box-shadow:0 0 8px #ff9418}ha-entity-picker{display:block;min-height:40px}@media(max-width:480px){.editor{padding:6px}.section-body{padding:10px}.control-line{grid-template-columns:24px minmax(0,1fr) 24px 42px 25px}.choices button{min-width:75px;font-size:10px}}
-</style><div class="editor"><div class="editor-title">SMART HEATING — ${this._ui('Налаштування блоків')}<small>v${SH_VERSION}</small></div>${this._section('general','◉','ОСНОВНЕ',general)}${this._section('layout','▤','РОЗКЛАДКА',layout)}${this._section('header','◒','ШАПКА',header)}${this._section('climate','♨','КЛІМАТ',climate)}${this._section('weather','☁','ПОГОДА',weather)}${this._section('connection','⌘','КЕРУВАННЯ',connection,!this._hasAnyContact())}${this._section('panel','▣','ПАНЕЛЬ',panel)}${this._section('effects','✦','ВІЗУАЛЬНІ ЕФЕКТИ',effects)}</div>`;
+</style><div class="editor"><div class="editor-title">SMART HEATING — ${this._ui('Налаштування блоків')}<small>v${SH_VERSION}</small></div>${this._section('general','◉','ОСНОВНЕ',general)}${this._section('layout','▤','ЗАГАЛЬНА РОЗКЛАДКА',layout)}${this._section('left','◁','ЛІВИЙ БЛОК',left)}${this._section('center','◉','ЦЕНТРАЛЬНА ЧАСТИНА',center)}${this._section('right','▷','ПРАВИЙ БЛОК',right)}${this._section('panel','▣','ПАНЕЛЬ',panel)}${this._section('appearance','✦','ЗОВНІШНІЙ ВИГЛЯД',appearance)}</div>`;
     this._bind();
   }
   _bind(){
