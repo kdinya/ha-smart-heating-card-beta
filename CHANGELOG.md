@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.2 — 2026-12-16
+
+Install through HACS by updating to 0.11.2. No storage migration.
+
+- The current and target temperature digits look as before 0.10.3 again — thinner 7-segment strokes, the decimal part of the room temperature is back to 0.8 of the digit size. A size you set yourself in the editor is kept.
+- The **Turn-off hysteresis** slider and −/+ start at 0.1 °C, the smallest value the integration accepts.
+- Editor: **Card proportion (W/H)** moves in 0.01 steps, so its reset button brings back the default 1.64 exactly.
+
 ## 0.11.1 — 2026-12-16
 
 Install through HACS by updating to 0.11.1. No storage migration; saved settings keep the old rule.

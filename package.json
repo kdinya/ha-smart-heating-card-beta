@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/card_smoke.mjs smart-heating-card-beta.js && node tests/card_interactions.mjs smart-heating-card-beta.js && node tests/controls_regression.mjs smart-heating-card-beta.js && node tests/perf_debounce.mjs smart-heating-card-beta.js",
+    "test": "node tests/card_smoke.mjs smart-heating-card-beta.js && node tests/card_interactions.mjs smart-heating-card-beta.js && node tests/controls_regression.mjs smart-heating-card-beta.js && node tests/perf_debounce.mjs smart-heating-card-beta.js && node tests/editor_sliders_audit.mjs smart-heating-card-beta.js",
     "check": "node --check smart-heating-card-beta.js && cmp smart-heating-card-beta.js www/smart-heating-card-beta.js"
   }
 }
