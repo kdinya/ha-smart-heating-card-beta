@@ -135,6 +135,29 @@ await update({ contact_1_alert: null });
 // ---- program / ECO window ----
 await click('[data-program-btn]');
 if (!card._scheduleOpen) throw new Error('program window did not open');
+// ---- modal lock (0.11.0): everything below an open window is inert, scroll/drag is blocked, Esc closes ----
+{
+  const rootEl = card.shadowRoot;
+  const base = () => Array.from(rootEl.children).filter((el) => el.tagName !== 'STYLE' && !el.classList.contains('modal-backdrop'));
+  if (!base().length || !base().every((el) => el.hasAttribute('inert'))) throw new Error('content under the open window must be inert');
+  const back = rootEl.querySelector('.modal-backdrop');
+  if (back.getAttribute('aria-modal') !== 'true') throw new Error('window must be marked aria-modal');
+  const ev = (type, init) => { const e = new window.Event(type, { bubbles: true, cancelable: true, composed: true }); Object.assign(e, init); return e; };
+  const w1 = ev('wheel', { deltaX: 0, deltaY: 40 }); back.dispatchEvent(w1);
+  if (!w1.defaultPrevented) throw new Error('wheel outside the window content must not scroll the page behind');
+  const t0 = ev('touchstart', { touches: [{ clientX: 10, clientY: 200 }] }); back.dispatchEvent(t0);
+  const t1 = ev('touchmove', { touches: [{ clientX: 10, clientY: 120 }] }); back.dispatchEvent(t1);
+  if (!t1.defaultPrevented) throw new Error('touch drag on the backdrop must not drag the page behind');
+  const esc = ev('keydown', { key: 'Escape' }); back.dispatchEvent(esc);
+  await new Promise((r) => setTimeout(r, 30));
+  if (card._scheduleOpen) throw new Error('Esc must close the top window');
+  if (base().some((el) => el.hasAttribute('inert'))) throw new Error('content must become active again after the window closes');
+  const w2 = ev('wheel', { deltaX: 0, deltaY: 40 }); window.dispatchEvent(w2);
+  if (w2.defaultPrevented) throw new Error('page scrolling must work again after the window closes');
+  await click('[data-program-btn]');
+  if (!card._scheduleOpen) throw new Error('program window did not reopen');
+  ok();
+}
 await click('[data-eco-timer="60"]'); expectCall('eco timer', 'smart_heating', 'set_eco_timer', { entity_id: ENTITY, duration: 60 }); ok();
 await click('[data-eco-timer="0"]'); expectCall('eco timer off', 'smart_heating', 'set_eco_timer', { duration: 0 }); ok();
 await click($$('[data-target-temp-step]').find(b => Number(b.dataset.targetTempStep) > 0));

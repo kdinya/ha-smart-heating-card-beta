@@ -422,7 +422,7 @@ class SmartHeatingCard extends HTMLElement {
   /* Stage 3.5: CSS animations (flame, dots, alerts) stop while the card is not visible. */
   _syncPaused(){const hidden=(typeof document!=='undefined'&&document.hidden)||Boolean(this._isLowVisibility);this.classList.toggle('sh-paused',hidden);}
   disconnectedCallback(){
-    this._stopClock();this._flushSends();
+    this._stopClock();this._flushSends();this._modalOpen=false;this._modalGuardOff();
     if(this._renderFrame){cancelAnimationFrame(this._renderFrame);this._renderFrame=null;}
     if(this._onVisibilityChange&&typeof document!=='undefined'){
       document.removeEventListener('visibilitychange',this._onVisibilityChange);
@@ -597,7 +597,84 @@ class SmartHeatingCard extends HTMLElement {
   _t(key){const lang=this._language();return SH_DICT[lang]?.[key]??SH_DICT.uk[key];}
   safe(x){return String(x).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));}
   /* A render failure must never escape into Home Assistant (it would show the generic "Configuration error" and hide the cause). */
-  render(){try{this._render();}catch(err){console.error('Smart Heating card: render failed',err);this._renderError(err);}}
+  render(){try{this._render();}catch(err){console.error('Smart Heating card: render failed',err);this._renderError(err);}try{this._syncModalLock();}catch(e){}}
+  /* 0.11.0: every pop-up window (settings, program, statistics, outage, confirm, alert) is modal: while one is open the card underneath is inert
+     (no clicks, no keyboard focus), the page behind cannot be scrolled or dragged, focus stays in the window and Esc closes the top one. */
+  _syncModalLock(){
+    const root=this.shadowRoot;if(!root)return;
+    const backs=root.querySelectorAll('.modal-backdrop');const open=backs.length>0;
+    for(const el of Array.from(root.children)){
+      if(el.tagName==='STYLE'||el.classList.contains('modal-backdrop'))continue;
+      if(open){el.setAttribute('inert','');el.setAttribute('aria-hidden','true');}else{el.removeAttribute('inert');el.removeAttribute('aria-hidden');}
+    }
+    for(const b of backs){
+      b.setAttribute('role','dialog');b.setAttribute('aria-modal','true');
+      if(b._shLock)continue;b._shLock=true;
+      const stop=e=>e.stopPropagation();
+      ['touchstart','touchmove','touchend','touchcancel'].forEach(t=>b.addEventListener(t,stop,{passive:true}));
+    }
+    const was=Boolean(this._modalOpen);this._modalOpen=open;
+    if(open&&!was){
+      this._modalReturn=(root.activeElement)||(typeof document!=='undefined'?document.activeElement:null);
+      const top=backs[backs.length-1];const m=top.querySelector('.modal')||top;
+      if(!m.hasAttribute('tabindex'))m.setAttribute('tabindex','-1');
+      try{m.focus({preventScroll:true});}catch(e){}
+      this._modalGuardOn();
+    }else if(!open&&was){
+      this._modalGuardOff();
+      const r=this._modalReturn;this._modalReturn=null;
+      try{if(r&&r.isConnected&&typeof r.focus==='function')r.focus({preventScroll:true});}catch(e){}
+    }
+  }
+  _modalGuardOn(){
+    if(this._modalGuard||typeof window==='undefined')return;
+    const scrollable=(n,dx,dy)=>{
+      if(!n||n.nodeType!==1)return false;
+      const cs=getComputedStyle(n);
+      if(dy&&/(auto|scroll)/.test(cs.overflowY)&&n.scrollHeight>n.clientHeight+1){
+        if(dy<0&&n.scrollTop>0)return true;
+        if(dy>0&&n.scrollTop+n.clientHeight<n.scrollHeight-1)return true;
+      }
+      if(dx&&/(auto|scroll)/.test(cs.overflowX)&&n.scrollWidth>n.clientWidth+1){
+        if(dx<0&&n.scrollLeft>0)return true;
+        if(dx>0&&n.scrollLeft+n.clientWidth<n.scrollWidth-1)return true;
+      }
+      return false;
+    };
+    this._modalGuard=e=>{
+      if(!this._modalOpen)return;
+      if(e.type==='keydown'){
+        if(e.key==='Escape'){
+          const backs=this.shadowRoot.querySelectorAll('.modal-backdrop');const top=backs[backs.length-1];
+          const btn=top&&(top.querySelector('.confirm-cancel,.alert-ok,.modal-close')||null);
+          if(btn){e.preventDefault();e.stopPropagation();btn.click();}
+        }
+        return;
+      }
+      const path=typeof e.composedPath==='function'?e.composedPath():[];
+      if(e.type==='touchstart'){const t=e.touches&&e.touches[0];this._modalTouch=t?{x:t.clientX,y:t.clientY}:null;return;}
+      let dx=0,dy=0;
+      if(e.type==='wheel'){dx=e.deltaX;dy=e.deltaY;}
+      else{const t=e.touches&&e.touches[0];const st=this._modalTouch;if(!t||!st)return;dx=st.x-t.clientX;dy=st.y-t.clientY;}
+      const modal=path.find(n=>n&&n.classList&&n.classList.contains('modal'));
+      if(modal){
+        if(path.some(n=>n&&n.tagName&&/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)))return;
+        for(const n of path){
+          if(scrollable(n,dx,dy))return;
+          if(n&&n.classList&&n.classList.contains('modal-backdrop'))break;
+        }
+      }
+      if(e.cancelable)e.preventDefault();
+    };
+    const o={capture:true,passive:false};
+    this._modalGuardOpts=o;
+    ['wheel','touchstart','touchmove','keydown'].forEach(t=>window.addEventListener(t,this._modalGuard,o));
+  }
+  _modalGuardOff(){
+    if(!this._modalGuard||typeof window==='undefined')return;
+    ['wheel','touchstart','touchmove','keydown'].forEach(t=>window.removeEventListener(t,this._modalGuard,this._modalGuardOpts));
+    this._modalGuard=null;this._modalTouch=null;
+  }
   _renderError(err){if(!this.shadowRoot)return;const lang=this._language();const msg=SH_DICT[lang]?.render_error??SH_DICT.uk.render_error;this.shadowRoot.innerHTML=`<ha-card><div style="padding:16px;font:14px/1.4 Arial,Helvetica,sans-serif;color:#ef4444"><b>${this.safe(msg)}</b><br><small style="color:#94a3b8">${this.safe(err?.message||err)}</small></div></ha-card>`;}
   _renderHeader(view) {
     const {powerIcon,date,time,signalInfo,isLabelOn,getLabel,activeProgId,ecoTimerActive,currentSlotIsEco,ecoTemp,targetStr}=view;
@@ -933,7 +1010,7 @@ class SmartHeatingCard extends HTMLElement {
 .scheme-card .scheme-label{display:block;color:#cbd6e2;font-size:clamp(7px,.9cqw,11.5px);font-weight:700;letter-spacing:0.04em;line-height:1.2;text-transform:uppercase}
 .scheme-card .scheme-label small{font-size:clamp(6px,.75cqw,9px);font-weight:500;opacity:0.85;letter-spacing:0.5px}
 .scheme-card.active .scheme-label{color:#fff;text-shadow:0 0 8px rgba(255,148,24,0.4),0 1px 2px rgba(0,0,0,0.8)}
-      .modal-backdrop{position:fixed;inset:0;width:100vw;height:100vh;overflow-y:auto;z-index:99999;display:flex;align-items:center;justify-content:center;padding:clamp(8px,2vw,16px);background:rgba(2,6,9,0.78);backdrop-filter:blur(6px);box-sizing:border-box}.modal{position:relative;width:min(420px,90%);max-height:min(82vh,720px);overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;margin:auto;min-height:0;padding:22px;border:1px solid #66737e;border-radius:16px;background:linear-gradient(145deg,#1c2a31,#091115);box-shadow:0 20px 50px #000d,inset 0 1px #fff2}.confirm-backdrop .modal{overflow-y:auto;overscroll-behavior:contain}.modal{overflow-y:auto}.modal-close{position:absolute;top:8px;right:12px;border:0;background:none;color:#d9e0e8;font-size:28px;cursor:pointer}.modal-title{color:var(--orange);font-weight:700;letter-spacing:2px;margin-bottom:15px}.tabs{display:flex;flex:1;min-height:0;flex-direction:column;gap:7px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:2px 3px 8px}.menu-section{flex-shrink:0;border:1px solid #ffffff1a;border-radius:9px;background:#ffffff06;overflow:hidden}.menu-section.open{border-color:#ff941866;background:#ff94180b}.menu-head{display:grid;grid-template-columns:25px 1fr 20px;align-items:center;width:100%;padding:12px 10px;border:0;background:transparent;color:#cbd5df;text-align:left;cursor:pointer}.menu-head:hover{background:#ffffff0b}.menu-head span{color:var(--orange);font-size:16px}.menu-head b{font-size:11px;letter-spacing:.7px}.menu-head i{color:var(--orange);font-style:normal;text-align:center;font-size:10px}.menu-body{padding:12px 14px 14px;border-top:1px solid #ffffff18;color:#c4ced9;line-height:1.5}.menu-body p{margin:8px 0 0;color:#98a5b3;font-size:12px}
+      .modal-backdrop{position:fixed;inset:0;width:100vw;height:100vh;overflow-y:auto;overscroll-behavior:contain;z-index:99999;display:flex;align-items:center;justify-content:center;padding:clamp(8px,2vw,16px);background:rgba(2,6,9,0.78);backdrop-filter:blur(6px);box-sizing:border-box}.modal{position:relative;width:min(420px,90%);max-height:min(82vh,720px);overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;margin:auto;min-height:0;padding:22px;border:1px solid #66737e;border-radius:16px;background:linear-gradient(145deg,#1c2a31,#091115);box-shadow:0 20px 50px #000d,inset 0 1px #fff2}.confirm-backdrop .modal{overflow-y:auto;overscroll-behavior:contain}.modal{overflow-y:auto;overscroll-behavior:contain}.modal-close{position:absolute;top:8px;right:12px;border:0;background:none;color:#d9e0e8;font-size:28px;cursor:pointer}.modal-title{color:var(--orange);font-weight:700;letter-spacing:2px;margin-bottom:15px}.tabs{display:flex;flex:1;min-height:0;flex-direction:column;gap:7px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:2px 3px 8px}.menu-section{flex-shrink:0;border:1px solid #ffffff1a;border-radius:9px;background:#ffffff06;overflow:hidden}.menu-section.open{border-color:#ff941866;background:#ff94180b}.menu-head{display:grid;grid-template-columns:25px 1fr 20px;align-items:center;width:100%;padding:12px 10px;border:0;background:transparent;color:#cbd5df;text-align:left;cursor:pointer}.menu-head:hover{background:#ffffff0b}.menu-head span{color:var(--orange);font-size:16px}.menu-head b{font-size:11px;letter-spacing:.7px}.menu-head i{color:var(--orange);font-style:normal;text-align:center;font-size:10px}.menu-body{padding:12px 14px 14px;border-top:1px solid #ffffff18;color:#c4ced9;line-height:1.5}.menu-body p{margin:8px 0 0;color:#98a5b3;font-size:12px}
 .sh-hyst-group{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #ffffff12}
 .sh-hyst-group:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
 .sh-hyst-label{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;color:#d8e2ec;margin-bottom:4px}

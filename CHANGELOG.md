@@ -8,6 +8,7 @@ Install through HACS by updating to 0.11.0. No storage migration.
 - A background image set in the editor ("Власне зображення фону") still takes priority and is used for both layouts and both themes.
 - Default background blur is 2 px (was 8 px) because the photos are already soft. A blur value you set yourself is kept.
 - `tests/card_smoke.mjs` checks that the four defaults are distinct.
+- All pop-up windows (settings, program, statistics, power outage, confirmations, alerts) are now truly modal: while one is open, the card underneath is inert (no taps, no keyboard focus), the page behind cannot be scrolled or dragged (wheel, touch, and swipe gestures of the dashboard are blocked), focus stays inside the window and returns to the previous control on close, and Esc closes the top window. Scrolling inside the window itself still works.
 - Performance: the animated flame no longer uses `filter: blur()` or `will-change` on its animated parts. With the flame running, the card was repainting blurred layers on every frame, which made large screens (tablets) lag while phones stayed smooth. In a headless Chromium test the frame rate with the flame on went from about 15 to about 59 fps; the flame looks the same.
 
 ## 0.10.4 — 2026-12-15
