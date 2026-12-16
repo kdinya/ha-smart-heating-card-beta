@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.1 — 2026-12-16
+
+Install through HACS by updating to 0.11.1. No storage migration; saved settings keep the old rule.
+
+- New: **When to start pre-heat** — three rules for the pre-heat check before the outage, in the card editor (Control → Power outage and inverter) and in the outage window of the bottom panel:
+  - **Target − value** — turns on if the room is at least the value below the target (the old rule, default);
+  - **Target + turn-off delta** — turns on if the room is below target + the turn-off hysteresis; no value needed, the current delta is shown;
+  - **Target + value** — turns on if the room is not above target + the value; the boiler then heats at least up to that point.
+- Sent to `smart_heating.set_power_outage` as `preheat_mode` = `below` / `off_delta` / `above`. Needs Smart Heating integration with `preheat_mode` support (production commit 855c7a6); older integrations ignore the choice and keep the "Target − value" rule.
+
 ## 0.11.0 — 2026-12-15
 
 Install through HACS by updating to 0.11.0. No storage migration.
